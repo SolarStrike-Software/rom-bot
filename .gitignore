@@ -8,3 +8,11 @@ gitupdate-backup/
 .tags*
 .tmp/
 addrtest-debug.txt
+
+# Generated navigation atlases, pilot builds and recorded surveys.
+/navmesh/
+
+# Python tooling caches.
+__pycache__/
+*.pyc
+*.pyo
