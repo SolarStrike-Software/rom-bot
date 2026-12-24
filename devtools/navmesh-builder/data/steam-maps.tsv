@@ -1,0 +1,255 @@
+id	name	archive	x0	z0	x1	z1
+1	Howling Mountains	wdb/world/world.wdb	-7215	-11580	5655	-1920
+2	Silverspring	wdb/world/world.wdb	-6795	-1905	12045	12225
+3	Ravenfell	wdb/world/world.wdb	3195	-1275	26445	16170
+4	Aslan Valley	wdb/world/world.wdb	-15660	-1695	2760	12120
+5	Ystra Highlands	wdb/world/world.wdb	-25110	-13860	-2130	3375
+6	Dust Devil Canyon	wdb/world/world.wdb	-30195	-705	-2745	19890
+7	Weeping Coast	wdb/world/world.wdb	7020	12570	29580	29490
+8	Savage Lands	wdb/world/world.wdb	-13395	11175	12930	30915
+9	Aotulia Volcano	wdb/world/world.wdb	-28665	20040	-540	41130
+10	Sascilia Steppes	wdb/world/world.wdb	-46050	-12495	-17205	9135
+11	Dragonfang Ridge	wdb/world/world.wdb	-40800	-24691	-16800	-6690
+12	Elven Island	wdb/world/world.wdb	24930	-195	36975	8835
+13	Coast of Opportunity	wdb/world/world_3.wdb	-17760	-12345	12420	10290
+14	Xaviera	wdb/world/world_3.wdb	-7493	-3368	17385	15292
+15	Thunderhoof Hills	wdb/world/world_2.wdb	-20340	-4095	9000	17910
+16	Southern Janost Forest	wdb/world/world_2.wdb	-12510	15195	6225	29250
+17	Northern Janost Forest	wdb/world/world_2.wdb	-5235	25710	11820	38505
+18	Limo Desert	wdb/world/world_2.wdb	-5340	37830	22620	58800
+19	Land of Malevolence	wdb/world/world_2.wdb	-13890	41775	3525	54840
+20	Redhill Mountains	wdb/world/world_2.wdb	-22065	32625	-3150	46815
+21	Tergothen Bay	wdb/world/world_2.wdb	-42960	20790	-16920	40320
+22	Ancient Kingdom of Rorazan	wdb/world/world_4.wdb	-28130	-29225	-7460	-13715
+23	Chrysalia	wdb/world/world_4.wdb	-14040	-24390	3045	-11580
+24	Merdhin Tundra	wdb/world/world_4.wdb	-5130	-17400	16545	-1140
+25	Syrbal Pass	wdb/world/world_4.wdb	-14925	-12675	3480	1125
+26	Sarlo	wdb/world/world_4.wdb	-30060	-15705	-7650	1110
+27	Wailing Fjord	wdb/world/world_5.wdb	-14970	-1545	7050	14970
+28	Jungle of Hortek	wdb/world/world_5.wdb	-11835	12975	7590	27540
+29	Salioca Basin	wdb/world/world_5.wdb	3825	15705	29040	34620
+30	Kashaylan	wdb/world/world_5.wdb	3810	30090	26130	46830
+31	Yrvandis Hollows	wdb/dungeon/ifantrish_crypt.wdb	-3660	-2505	9937	7695
+32	Splitwater Coast	wdb/world/world_6.wdb	-24885	-21195	-2280	-4245
+33	Moorlands of Farsitan	wdb/world/world_6.wdb	-17310	-7650	5250	9270
+34	Tasuq	wdb/world/Z34_tasuq_island.wdb	-6555	-5760	8805	5760
+35	Korris	wdb/world/world_7_02_cluhiss_island.wdb	-7485	-4793	7492	6450
+36	Enoch	wdb/world/world_7_03_enoh_island.wdb	-7065	-4155	6735	6195
+37	Vortis	wdb/world/world_7_04_vort_island.wdb	-7680	-5070	6180	5302
+38	Chassizz	wdb/world/world_7_05_zacehs_island.wdb	-5745	-5595	7680	4470
+39	Oneiros	wdb/world/world_oneiros.wdb	-9193	-8797	14641	9077
+80	Fireboot Underground Fortress	wdb/dungeon/inst_fireboot_fortress.wdb	1642	600	7230	5280
+81	Arcanium Chamber	wdb/battleground/bg_arcane_arena.wdb	-4110	-3255	4005	2835
+100	Tutorial	wdb/tutorial/tutorial.wdb	1935	2805	5340	5362
+101	Cavern of Trials	wdb/dungeon/dgn_cavern_of_trials.wdb	75	202	2092	1717
+102	Forsaken Abbey	wdb/dungeon/dgn_forlorn_monastary.wdb	877	1222	5775	4897
+103	Necropolis of Mirrors	wdb/dungeon/dgn_reliquary_of_reflections.wdb	-727	277	6480	5685
+104	Mystic Altar	wdb/dungeon/dgn_mystic_altar.wdb	-1920	-390	8317	7290
+105	Queen's Chamber	wdb/dungeon/dgn_kalturok_queen_chamber.wdb	675	907	2407	2205
+106	Pasper's Shrine	wdb/dungeon/dgn_borsburs.wdb	285	2152	5917	6375
+107	Kalin Shrine	wdb/dungeon/dgn_kleeon_temple.wdb	-1867	262	7732	7462
+108	Treasure Trove	wdb/dungeon/dgn_the_treasure_trove.wdb	-1215	105	8347	7275
+110	Barren Caves	wdb/dungeon/dgn_wretched_grotto.wdb	967	217	3990	2482
+113	Ruins of the Ice Dwarf Kingdom (Level 35)	wdb/dungeon/dgn_mulgrum_relic.wdb	937	1162	7477	6067
+114	Ruins of the Ice Dwarf Kingdom	wdb/dungeon/dgn_mulgrum_relic.wdb	937	1162	7477	6067
+115	Heart of the Ocean	wdb/dungeon/dgn_echoes_of_the_sea.wdb	1485	772	6712	4695
+116	Origin	wdb/dungeon/dgn_the_origin.wdb	-952	442	8445	7492
+117	Hall of Survivors	wdb/dungeon/dgn_hall_of_survivors.wdb	-4470	-4170	5190	3075
+118	Cave of the Water Dragon	wdb/dungeon/dgn_moonspring_hollow.wdb	-3105	-2663	4845	3300
+119	Lair of the Demon Dragon	wdb/dungeon/dgn_dragons_nest.wdb	1755	2370	5932	5505
+120	Zurhidon Stronghold	wdb/dungeon/dgn_naga_acropolis_zurhidon.wdb	-2970	-135	5752	6405
+122	Hall of the Demon Lord	wdb/dungeon/dgn_naga_acropolis_lair.wdb	-5400	-2025	5992	6517
+123	Hall of Survivors (Easy)	wdb/dungeon/dgn_hall_of_survivors.wdb	-4470	-4170	5190	3075
+126	Heart of the Ocean (Easy)	wdb/dungeon/dgn_echoes_of_the_sea.wdb	1485	772	6712	4695
+127	Dungeon of Dalanis	wdb/dungeon/dgn_daelanis_jail.wdb	1365	210	6037	3712
+128	Dungeon of Dalanis (Easy)	wdb/dungeon/dgn_daelanis_jail.wdb	1365	210	6037	3712
+129	Warnorken Arena	wdb/dungeon/dgn_venadurken_arena.wdb	495	375	4425	3322
+130	Raksha Temple	wdb/dungeon/dgn_pesche_temple.wdb	-4373	-2528	6105	5332
+131	Warnorken Arena (Easy)	wdb/dungeon/dgn_venadurken_arena.wdb	495	375	4425	3322
+132	Raksha Temple (Easy)	wdb/dungeon/dgn_pesche_temple.wdb	-4373	-2528	6105	5332
+133	Raksha Temple (Hard)	wdb/dungeon/dgn_pesche_temple.wdb	-4373	-2528	6105	5332
+134	Kawak's Tomb	wdb/dungeon/dgn_kafkes_tomb.wdb	-1748	-3600	7447	3300
+135	Kawak's Tomb (Easy)	wdb/dungeon/dgn_kafkes_tomb.wdb	-1748	-3600	7447	3300
+136	Grafu Castle (Hard)	wdb/dungeon/dgn_graf_castle.wdb	-3435	-2625	4192	3097
+137	Grafu Castle	wdb/dungeon/dgn_graf_castle.wdb	-3435	-2625	4192	3097
+138	Grafu Castle (Easy)	wdb/dungeon/dgn_graf_castle.wdb	-3435	-2625	4192	3097
+139	Sardo Castle	wdb/dungeon/dgn_sardo_bastille.wdb	-1950	-1853	3030	1882
+140	Sardo Castle (Easy)	wdb/dungeon/dgn_sardo_bastille.wdb	-1950	-1853	3030	1882
+141	Tomb of the Seven Heroes (Hard)	wdb/dungeon/dgn_tomb_of_seven_heroes.wdb	-2948	-2745	5460	3562
+142	Tomb of the Seven Heroes	wdb/dungeon/dgn_tomb_of_seven_heroes.wdb	-2948	-2745	5460	3562
+143	Tomb of the Seven Heroes (Easy)	wdb/dungeon/dgn_tomb_of_seven_heroes.wdb	-2948	-2745	5460	3562
+144	Aeternal Circle	wdb/dungeon/dgn_enchanted_entrance.wdb	0	0	0	0
+145	Aeternal Circle (Easy)	wdb/dungeon/dgn_enchanted_entrance.wdb	0	0	0	0
+146	Kulech Bones Nest (Hard)	wdb/dungeon/dgn_qrich_cadaver_den.wdb	-3270	-1755	2212	2355
+147	Kulech Bones Nest	wdb/dungeon/dgn_qrich_cadaver_den.wdb	-3270	-1755	2212	2355
+148	Kulech Bones Nest (Easy)	wdb/dungeon/dgn_qrich_cadaver_den.wdb	-3270	-1755	2212	2355
+149	Castle of Bedim	wdb/dungeon/dgn_bedim.wdb	-2130	-1328	3330	2767
+150	Castle of Bedim (Easy)	wdb/dungeon/dgn_bedim.wdb	-2130	-1328	3330	2767
+151	Bethomia	wdb/dungeon/dgn_boutman_haunt.wdb	-5415	-4380	6532	4582
+152	Bethomia (Hard)	wdb/dungeon/dgn_boutman_haunt.wdb	-5415	-4380	6532	4582
+153	Bethomia (Easy)	wdb/dungeon/dgn_boutman_haunt.wdb	-5415	-4380	6532	4582
+154	Belathis Fortress (Hard)	wdb/dungeon/dgn_bellatia_forts.wdb	-3480	-3278	9727	6630
+155	Belathis Fortress	wdb/dungeon/dgn_bellatia_forts.wdb	-3480	-3278	9727	6630
+156	Belathis Fortress (Easy)	wdb/dungeon/dgn_bellatia_forts.wdb	-3480	-3278	9727	6630
+157	Grotto of Horror (Hard)	wdb/dungeon/dgn_leviathan_lair.wdb	-4748	-2400	3675	3915
+158	Grotto of Horror	wdb/dungeon/dgn_leviathan_lair.wdb	-4748	-2400	3675	3915
+159	Grotto of Horror (Easy)	wdb/dungeon/dgn_leviathan_lair.wdb	-4748	-2400	3675	3915
+160	The Pillars of Morfan (Hard)	wdb/dungeon/dgn_muraifen.wdb	-3060	-2220	3915	3015
+161	The Pillars of Morfan	wdb/dungeon/dgn_muraifen.wdb	-3060	-2220	3915	3015
+162	The Pillars of Morfan (Easy)	wdb/dungeon/dgn_muraifen.wdb	-3060	-2220	3915	3015
+163	Crypt of Eternity (Hard)	wdb/dungeon/dgn_throne_catacomb.wdb	-893	-1913	7680	4515
+164	Crypt of Eternity	wdb/dungeon/dgn_throne_catacomb.wdb	-893	-1913	7680	4515
+165	Crypt of Eternity (Easy)	wdb/dungeon/dgn_throne_catacomb.wdb	-893	-1913	7680	4515
+166	Veiled Crypt of Kashaylan (Hard)	wdb/dungeon/dgn_kathalan_secret_celler.wdb	-5175	-3315	2692	2587
+167	Veiled Crypt of Kashaylan	wdb/dungeon/dgn_kathalan_secret_celler.wdb	-5175	-3315	2692	2587
+168	Veiled Crypt of Kashaylan (Easy)	wdb/dungeon/dgn_kathalan_secret_celler.wdb	-5175	-3315	2692	2587
+169	Bone Peak (Hard)	wdb/dungeon/dgn_skull_rock.wdb	-2835	-2048	3607	2782
+170	Bone Peak	wdb/dungeon/dgn_skull_rock.wdb	-2835	-2048	3607	2782
+171	Bone Peak (Easy)	wdb/dungeon/dgn_skull_rock.wdb	-2835	-2048	3607	2782
+172	Madro Troll Nest (Hard)	wdb/dungeon/dgn_mardroke.wdb	-5633	-2693	2850	3667
+173	Madro Troll Nest	wdb/dungeon/dgn_mardroke.wdb	-5633	-2693	2850	3667
+174	Madro Troll Nest (Easy)	wdb/dungeon/dgn_mardroke.wdb	-5633	-2625	2850	3667
+175	Raven Heart (Hard)	wdb/dungeon/dgn_Raven_Heart.wdb	-668	-1875	7012	3885
+176	Raven Heart	wdb/dungeon/dgn_Raven_Heart.wdb	-668	-1875	7012	3885
+177	Raven Heart (Easy)	wdb/dungeon/dgn_Raven_Heart.wdb	-668	-1875	7012	3885
+178	Vale of Rites (Hard)	wdb/dungeon/dgn_ritual_canyon.wdb	-2513	37	7680	7680
+179	Vale of Rites	wdb/dungeon/dgn_ritual_canyon.wdb	-2513	37	7680	7680
+180	Vale of Rites (Easy)	wdb/dungeon/dgn_ritual_canyon.wdb	-2513	37	7680	7680
+181	Ice Blade Plateau (Hard)	wdb/dungeon/dgn_frostsaber_upland.wdb	-7463	-3675	7425	7500
+182	Ice Blade Plateau	wdb/dungeon/dgn_frostsaber_upland.wdb	-7463	-3675	7425	7500
+183	Ice Blade Plateau (Easy)	wdb/dungeon/dgn_frostsaber_upland.wdb	-7463	-3675	7425	7500
+184	Sun Temple of Eternal Sleep (Hard)	wdb/dungeon/dgn_solarmuse_alter.wdb	-6285	-4763	7717	5737
+185	Sun Temple of Eternal Sleep	wdb/dungeon/dgn_solarmuse_alter.wdb	-6285	-4763	7717	5737
+186	Sun Temple of Eternal Sleep (Easy)	wdb/dungeon/dgn_solarmuse_alter.wdb	-6285	-4763	7717	5737
+187	Tomb of Souls (hard)	wdb/dungeon/dgn_dead_soul_tomb.wdb	-1755	-810	6472	5362
+188	Tomb of Souls	wdb/dungeon/dgn_dead_soul_tomb.wdb	-1755	-810	6472	5362
+189	Tomb of Souls (easy)	wdb/dungeon/dgn_dead_soul_tomb.wdb	-1755	-810	6472	5362
+190	Bolinthya Rift	wdb/battleground/bg_world_battle_01.wdb	-14378	-9878	6022	5422
+191	Osalon Valley	wdb/battleground/bg_world_battle_02.wdb	-3443	-3878	5175	2587
+194	Chaos Vortex: Evil	wdb/dungeon/dgn_chaotic_vortex_realm_vile.wdb	-4530	-6083	5100	1140
+196	Hall of Earth	wdb/dungeon/dgn_the_origin.wdb	-952	442	8445	7492
+197	Hall of Water	wdb/dungeon/dgn_echoes_of_the_sea.wdb	1485	772	6712	4695
+198	Hall of Fire	wdb/dungeon/dgn_dragons_nest.wdb	1755	2370	5932	5505
+199	Hall of Chaos	wdb/dungeon/dgn_chaotic_vortex_realm_vile.wdb	-4530	-6083	5100	1140
+201	Bloody Gallery	wdb/tile_dungeon/tiledgn_bloody_gallery.wdb	712	1170	3750	3450
+202	Revivers' Corridor	wdb/tile_dungeon/tiledgn_hybora_labyrinth_01.wdb	1095	127	6682	4320
+203	Guards' Corridor	wdb/tile_dungeon/tiledgn_hybora_labyrinth_02.wdb	285	240	5977	4507
+204	Royals' Refuge	wdb/tile_dungeon/tiledgn_hybora_labyrinth_03.wdb	75	480	6915	5610
+205	Revivers' Corridor	wdb/tile_dungeon/tiledgn_hybora_labyrinth_01.wdb	1095	127	6682	4320
+206	Guards' Corridor	wdb/tile_dungeon/tiledgn_hybora_labyrinth_02.wdb	285	240	5977	4507
+207	Royals' Refuge	wdb/tile_dungeon/tiledgn_hybora_labyrinth_03.wdb	75	480	6915	5610
+208	Varanas Nightmare	wdb/dungeon/dgn_varanas_dreamscape.wdb	-2535	-2633	3682	2032
+209	Dalanis Sewers	wdb/dungeon/dgn_the_sewers.wdb	-2408	-5490	5280	277
+210	Ruins of the Magnork Kingdom	wdb/dungeon/dgn_menorca_empire_ruins.wdb	-2048	-2145	4282	2602
+211	Fireboot Underground Fortress	wdb/dungeon/inst_fireboot_fortress.wdb	1642	1567	6592	5280
+212	Taffrock - Southern District	wdb/dungeon/dgn_taffrock_southside.wdb	-5595	-5325	7552	4537
+215	Dynamic Mirror Shrine	wdb/dungeon/dgn_mirror_world_01.wdb	-5123	-1118	-788	2137
+216	Steadfast Mirror Heart of the Ocean	wdb/dungeon/dgn_mirror_world_01.wdb	-2153	-2745	2767	937
+217	Mystical Mirror Water Cave	wdb/dungeon/dgn_mirror_world_01.wdb	6480	-3053	13155	1957
+218	Dynamic Mirror Altar	wdb/dungeon/dgn_mirror_world_02.wdb	-2393	-5258	3150	-1103
+219	Steadfast Mirror Ruins	wdb/dungeon/dgn_mirror_world_02.wdb	-3765	-1268	1072	2362
+220	Mystical Mirror Tower	wdb/dungeon/dgn_mirror_world_02.wdb	2025	-810	7837	3547
+221	Dynamic Mirror Caves	wdb/dungeon/dgn_mirror_world_03.wdb	-3570	-2318	-75	300
+222	Steadfast Mirror Shrine	wdb/dungeon/dgn_mirror_world_03.wdb	2632	-2138	6060	427
+223	Mystical Mirror Fortress	wdb/dungeon/dgn_mirror_world_03.wdb	5490	-1823	11580	2752
+224	Dynamic Arcane Mirrored Chamber	wdb/dungeon/dgn_mirror_world_04.wdb	-180	-2063	3855	967
+225	Steadfast Mirror Lair	wdb/dungeon/dgn_mirror_world_04.wdb	-2820	2850	2812	7080
+226	Mystical Mirror Gallery	wdb/dungeon/dgn_mirror_world_04.wdb	5835	5625	9225	8167
+227	Dynamic Mirror Sewers	wdb/dungeon/dgn_mirror_world_05.wdb	-1298	-4635	4740	-105
+228	Steadfast Mirror Dreamworld	wdb/dungeon/dgn_mirror_world_05.wdb	4050	-4545	11752	1230
+229	Mystical Mirror Pirate Ship	wdb/dungeon/dgn_mirror_world_05.wdb	-14918	-4860	-8453	-8
+230	Dynamic Mirror Wyrm Lair	wdb/dungeon/dgn_mirror_world_06.wdb	-7328	-2175	-3045	1035
+231	Steadfast Mirror Library	wdb/dungeon/dgn_mirror_world_06.wdb	-2423	247	2872	4222
+232	Mystical Mirror Hall	wdb/dungeon/dgn_mirror_world_06.wdb	-7538	2070	-1418	6660
+233	Dynamic Mirror Laboratory	wdb/dungeon/dgn_mirror_world_07.wdb	-5558	1867	-825	5415
+234	Steadfast Mirror Castle	wdb/dungeon/dgn_mirror_world_07.wdb	1065	412	5212	3525
+235	Mystical Mirror Crypt	wdb/dungeon/dgn_mirror_world_07.wdb	-1080	-4155	3547	-683
+250	Windmill Basement	wdb/tile_dungeon/tiledgn_windmill_basement.wdb	-240	0	3352	2692
+251	Arcane Chamber of Sathkur	wdb/tile_dungeon/tiledgn_laskotar_arcane_chamber.wdb	75	742	3720	3480
+252	Cyclops Lair	wdb/tile_dungeon/tiledgn_citadel_agriza.wdb	592	600	7230	5580
+254	New Pantheon (hard)	wdb/dungeon/dgn_pantheon.wdb	-6405	-3000	6427	6622
+255	New Pantheon	wdb/dungeon/dgn_pantheon.wdb	-6405	-3000	6427	6622
+256	New Pantheon (easy)	wdb/dungeon/dgn_pantheon.wdb	-6405	-3000	6427	6622
+257	Entity Chamber	wdb/dungeon/dgn_corpus_haven.wdb	-1148	195	1410	2115
+260	Necropolis of Mirrors	wdb/dungeon/dgn_reliquary_of_reflections.wdb	-727	277	6480	5685
+261	Mystic Altar	wdb/dungeon/dgn_mystic_altar.wdb	-1920	-390	8317	7290
+262	Pasper's Shrine	wdb/dungeon/dgn_borsburs.wdb	285	2152	5917	6375
+301	Fungus Garden	wdb/event_dungeon/eventdgn_myconid_farm.wdb	90	367	3517	2992
+302	Spirit of Tempest Height	wdb/event_dungeon/eventdgn_wind_wild_animus.wdb	52	37	4860	3645
+303	Wedding Hall	wdb/event_dungeon/eventdgn_wedding_hall.wdb	1095	202	4200	2535
+350	Windrunner Race	wdb/event_dungeon/eventdgn_racetrack_01.wdb	75	547	7252	5932
+352	Goblin Mines	wdb/event_dungeon/eventdgn_goblin_mines.wdb	652	1357	4995	4612
+358	Icy Ystra Highlands	wdb/world/world.wdb	-25110	-13860	-2130	3375
+362	Mysterial Room	wdb/dungeon/dgn_mysterial_room.wdb	-2955	-4688	7680	3292
+400	Residence	0	0	0	0	0
+401	Guild Castle	wdb/house/house_guild_001.wdb	-3735	-3210	3570	2272
+402	Siege War (BETA)	wdb/battleground/bg_guildsiege_001.wdb	-6450	-4830	6517	4897
+410	1 vs 1 Arena	wdb/battleground/coliseum/bg_coliseum_1v1_001.wdb	150	1395	2670	3285
+411	6 vs 6 Arena	wdb/battleground/coliseum/bg_coliseum_6v6_001.wdb	150	1395	2670	3285
+430	3 vs 3 Arena	wdb/battleground/coliseum/bg_coliseum_3v3_001.wdb	150	1395	2670	3285
+431	Karros Canyon	wdb/battleground/ctf/bg_ctf_001.wdb	1072	2415	6607	6570
+432	Visdun Fortress	wdb/battleground/bg_tower_defense_001.wdb	1417	585	2407	1327
+440	1 vs 1 Arena (World)	wdb/battleground/coliseum/bg_coliseum_1v1_001.wdb	150	1395	2670	3285
+441	Race (World)	wdb/event_dungeon/eventdgn_racetrack_01.wdb	75	547	7252	5932
+442	3 vs 3 Arena (World)	wdb/battleground/coliseum/bg_coliseum_3v3_001.wdb	150	1395	2670	3285
+443	6 vs 6 Arena (World)	wdb/battleground/coliseum/bg_coliseum_6v6_001.wdb	150	1395	2670	3285
+444	Karros Canyon (World)	wdb/battleground/ctf/bg_ctf_001.wdb	1072	2415	6607	6570
+445	Visdun Fortress (World)	wdb/battleground/bg_tower_defense_001.wdb	1417	585	2407	1327
+446	Tyrefen Mountain Range	wdb/battleground/bg_battlefield_001.wdb	1815	2220	5595	5062
+448	Arcanium Arena	wdb/battleground/bg_arcane_arena.wdb	-4320	-2880	3360	2880
+451	Stomping Grounds	wdb/battleground/gvg/bg_gvg_001.wdb	-4493	-3330	4170	3165
+452	bg_arcane_arena_02	wdb/battleground/bg_arcane_arena_02.wdb	424	860	1147	538
+9999	Taborea	wdb/world/world.wdb	-1000000	-1000000	-1000000	-1000000
+10000	Varanas	wdb/world/world.wdb	-300	-5880	10185	1980
+10001	Obsidian Stronghold	wdb/world/world.wdb	-26550	1620	-18465	7679
+10002	Aeternal Circle - Exhibition Hall	wdb/dungeon/dgn_enchanted_entrance.wdb	-3840	-660	3840	5100
+10003	Death Row	wdb/dungeon/dgn_enchanted_entrance.wdb	-480	-660	7200	5100
+10004	Zone of Emergence	wdb/dungeon/dgn_enchanted_entrance.wdb	-3840	-4980	3840	780
+10005	Laboratory	wdb/dungeon/dgn_enchanted_entrance.wdb	-480	-4980	7200	780
+10006	Study	wdb/dungeon/dgn_enchanted_entrance.wdb	-7680	-2100	0	3660
+10007	Bankelemos' Dreamland	wdb/dungeon/dgn_bellatia_forts.wdb	-7680	-5528	-2543	-1673
+-	-	wdb/battleground/coliseum/bg_coliseum_001.wdb	0	0	0	0
+-	-	wdb/battleground/coliseum/bg_coliseum_6v6_002.wdb	0	0	0	0
+-	-	wdb/battleground/ffa/bg_ffa4_001.wdb	0	0	0	0
+-	-	wdb/battleground/gvg/bg_gvg_002.wdb	0	0	0	0
+-	-	wdb/dungeon/dgn_custom_event.wdb	0	0	0	0
+-	-	wdb/dungeon/dgn_eye_of_the_desert.wdb	0	0	0	0
+-	-	wdb/dungeon/dgn_sand_vortex.wdb	0	0	0	0
+-	-	wdb/dungeon/dgn_skull_rock_2.wdb	0	0	0	0
+-	-	wdb/dungeon/dgn_the_queens_chamber.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_ancient_dream.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_ancient_relic.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_andor_training_range.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_crimson_nightmare.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_fes02.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_fes05.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_fes08.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_fes09.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_fes10.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_fes12.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_festival.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_find_the_difference.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_green_screen.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_maladinas_illusion.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_maladinas_illusion_2.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_pet_system.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_secret_garden.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_training_grounds.wdb	0	0	0	0
+-	-	wdb/event_dungeon/eventdgn_wedding_hall2.wdb	0	0	0	0
+-	-	wdb/house/house_player.wdb	0	0	0	0
+-	-	wdb/house/zzz_house_player.wdb	0	0	0	0
+-	-	wdb/login/login.wdb	0	0	0	0
+-	-	wdb/login/login_ch2.wdb	0	0	0	0
+-	-	wdb/login/login_ch3.wdb	0	0	0	0
+-	-	wdb/login/login_ch4.wdb	0	0	0	0
+-	-	wdb/login/login_ch5.wdb	0	0	0	0
+-	-	wdb/login/login_ch6.wdb	0	0	0	0
+-	-	wdb/login/login_ch7.wdb	0	0	0	0
+-	-	wdb/tile_dungeon/tiledgn_hybora_labyrinth_boss.wdb	0	0	0	0
+-	-	wdb/wdbtraining/rw_training_32x32_001.wdb	0	0	0	0
+-	-	wdb/wdbtraining/rw_training_32x32_002.wdb	0	0	0	0
+-	-	wdb/wdbtraining/rw_training_32x32_003.wdb	0	0	0	0
+-	-	wdb/wdbtraining/rw_training_32x32_004.wdb	0	0	0	0
+-	-	wdb/wdbtraining/rw_training_32x32_005.wdb	0	0	0	0
+-	-	wdb/wdbtraining/rw_training_32x32_006.wdb	0	0	0	0
+-	-	wdb/world/world_7_04_zacehs_island.wdb	0	0	0	0
