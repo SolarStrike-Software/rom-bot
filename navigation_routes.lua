@@ -3,7 +3,14 @@ local function tileName(point)
 	return (math.floor(point.X / 480) + 96) .. "-" .. (math.floor(point.Z / 480) + 96)
 end
 
-local function wanderStep(start, target)
+local function inWanderArea(wander, x, z)
+	local half = wander.Radius / 2
+	return math.abs(x-wander.OrigX) <= half and math.abs(z-wander.OrigZ) <= half
+end
+
+-- Limit unverified movement across coverage gaps only. Mapped routes use
+-- the full destination sampled by CWaypointListWander.
+local function wanderGapStep(start, target)
 	local dx, dz = target.X-start.X, target.Z-start.Z
 	local length = math.sqrt(dx*dx + dz*dz)
 	if length > 24 then
@@ -322,30 +329,23 @@ function loadNavigationAtlas(directory)
 			for _, poly in ipairs(loadTile(startTile).polys) do
 				local x, y, z = poly[4], poly[5], poly[6]
 				local delta = (x-start.X)^2 + (z-start.Z)^2
-				if delta < nearest and math.abs(y-start.Y) <= 1 and
-					math.abs(x-wander.OrigX) <= wander.Radius/2 and math.abs(z-wander.OrigZ) <= wander.Radius/2 then
+				if delta < nearest and math.abs(y-start.Y) <= 1 and inWanderArea(wander, x, z) then
 					best, nearest = {X=x,Y=y,Z=z}, delta
 				end
 			end
 			if best then return {best} end
 		end
 		if not first then return nil, wander and "unmapped_wander_start" or "unmapped_endpoint" end
-		if wander and math.abs(a.X-wander.OrigX) <= wander.Radius / 2 and
-			math.abs(a.Z-wander.OrigZ) <= wander.Radius / 2 then
-			target = wanderStep(a, target)
-		end
 		local function localWanderGoal()
 			local tile = loadTile(componentTile(first))
 			local component = tonumber(first:match("/(%d+)$"))
-			local half = wander.Radius / 2
-			local minStep = math.min(4, half / 2)
+			local minStep = math.min(4, wander.Radius / 4)
 			local best, bestDistance
 			for i, poly in ipairs(tile.polys) do
 				if tile.roots[i] == component then
 					local x, y, z = poly[4], poly[5], poly[6]
 					local cost = (x-target.X)^2 + (z-target.Z)^2
-					if (not bestDistance or cost < bestDistance) and
-						math.abs(x-wander.OrigX) <= half and math.abs(z-wander.OrigZ) <= half and
+					if (not bestDistance or cost < bestDistance) and inWanderArea(wander, x, z) and
 						(x-a.X)^2 + (z-a.Z)^2 >= minStep^2 then
 						best, bestDistance = {X=x,Y=y,Z=z}, cost
 					end
@@ -528,6 +528,12 @@ function loadNavigationAtlas(directory)
 		end
 		local ok, reason = append(componentTile(last), b)
 		if not ok then return nil, reason end
+		-- Reject detours out of the wander area, but allow a return after combat.
+		if wander and inWanderArea(wander, a.X, a.Z) then
+			for _, point in ipairs(result) do
+				if not inWanderArea(wander, point.X, point.Z) then return nil, "outside_wander_area" end
+			end
+		end
 		return result
 	end
 	function atlas:canContinueAcrossSeam(position, seam, nextPoint)
@@ -703,7 +709,7 @@ local function planGapHandoff(atlas, actor, waypoint, wandering, replanning)
 	if not atlas:surfaceAt(actor, actor.Y) then
 		local mappedTarget = atlas:surfaceAt(waypoint, waypoint.Y or actor.Y)
 		if replanning and not mappedTarget then return end
-		local toward = wandering and wanderStep(actor, waypoint) or waypoint
+		local toward = wandering and wanderGapStep(actor, waypoint) or waypoint
 		local entry = findGapHandoff(atlas, actor, toward, function(point)
 			if replanning and distance(actor, point) > 4 then return end
 			if (point.X-actor.X)^2+(point.Z-actor.Z)^2 <= 24^2 and math.abs(point.Y-actor.Y) > 2 then return end
@@ -980,7 +986,7 @@ local function moveOnMap(actor, waypoint, atlas, combatRange, wandering, require
 		local destination = waypoint
 		if wandering then
 			actor:updateXYZ()
-			local step = wanderStep(actor, waypoint)
+			local step = wanderGapStep(actor, waypoint)
 			if step ~= waypoint then
 				destination = CWaypoint(step.X, step.Z)
 				destination.Type = waypoint.Type
@@ -1062,7 +1068,8 @@ local function moveOnMap(actor, waypoint, atlas, combatRange, wandering, require
 				return false, WF_NONE
 			end
 			if wandering and planned and (reason == "disconnected_tiles" or
-				reason == "disconnected" or reason == "target_outside_mesh") then
+				reason == "disconnected" or reason == "target_outside_mesh" or
+				reason == "invalid_corridor" or reason == "outside_wander_area") then
 				-- The next wander iteration samples another destination.
 				yrest(100)
 				return false, WF_NONE

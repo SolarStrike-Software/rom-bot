@@ -172,7 +172,7 @@ return function(test, loadProject)
 			dofile = function() error("Unexpected navigation data load") end,
 			RoMScript = function() error("Unexpected game query") end,
 		}, "navigation_routes.lua")
-		local actor, goal = {}, p(9,7)
+		local actor, goal = p(0,0), p(90,7)
 		function actor:moveTo(target, ignore, continuous, ...)
 			assert(target == goal and ignore == nil and continuous == true and select("#",...) == 0)
 			calls = calls + 1
@@ -187,7 +187,7 @@ return function(test, loadProject)
 			local directory = env.getProfileNavigationData(options)
 			assert(not directory, "Missing maps should leave normal movement enabled")
 			if i <= 4 then assert(probes == 0) end
-			for _,wander in ipairs({false,{Radius=50},{Radius=0}}) do
+			for _,wander in ipairs({false,{Radius=200},{Radius=0}}) do
 				local arrived, reason = env.moveNavigationWaypoint(actor,goal,directory,nil,wander)
 				assert(not arrived and reason == 42)
 			end
@@ -381,6 +381,34 @@ return function(test, loadProject)
 		assert(moves == 2 and start.X == goal.X)
 	end)
 
+	test("mapped wander reaches the sampled destination around a wall beyond 24 units", function()
+		local vertices = {}
+		for i, vertex in ipairs(mesh.vertices) do
+			vertices[i] = p(vertex.X * 10, vertex.Z * 10, vertex.Y)
+		end
+		local files = {
+			["atlas/manifest.lua"] = {tiles={["96-96"]=true}, seams={}},
+			["atlas/tiles/96-96.lua"] = {vertices=vertices, triangles=mesh.triangles},
+		}
+		local env = loadProject({
+			dofile = function(path) return assert(files[path], path) end,
+			setmetatable = setmetatable,
+		}, "navigation.lua", "navigation_routes.lua")
+		local atlas = env.loadNavigationAtlas("atlas")
+		local wander = {OrigX=20, OrigZ=20, Radius=120}
+		local start, goal = p(20,20), {X=80,Z=20}
+		local route = assert(atlas:route(start, goal, wander))
+		assert(#route == 3 and route[1].Z == 60 and route[2].Z == 60)
+		assert(route[3].X == 80 and route[3].Z == 20)
+
+		-- Both endpoints fit, but the only way around the wall leaves this area.
+		local tight = {OrigX=50, OrigZ=20, Radius=60}
+		local rejected, reason = atlas:route(start, goal, tight)
+		assert(not rejected and reason == "outside_wander_area")
+		-- Combat can pull the player outside. A return route still needs the detour.
+		assert(atlas:route(start, goal, {OrigX=80, OrigZ=20, Radius=60}))
+	end)
+
 	test("missing coverage tries a short wander step and preserves combat targeting", function()
 		local actor, goal = p(0, 0), p(70, 0)
 		local miss = "unmapped_wander_start"
@@ -401,8 +429,11 @@ return function(test, loadProject)
 		end
 		goal.Type = 4
 		assert(env.moveNavigationWaypoint(actor, goal, "maps", nil, wander))
-		miss = "disconnected_tiles"
-		assert(not env.moveNavigationWaypoint(actor, goal, "maps", nil, wander))
+		for _, reason in ipairs({"disconnected_tiles", "invalid_corridor", "outside_wander_area"}) do
+			miss = reason
+			local moved, failure = env.moveNavigationWaypoint(actor, goal, "maps", nil, wander)
+			assert(not moved and failure == env.WF_NONE)
+		end
 
 		miss = "unmapped_endpoint"
 		actor.TargetPtr, goal.Address, goal.HP = 7, 7, 50
