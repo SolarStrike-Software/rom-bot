@@ -56,4 +56,55 @@ return function(test, loadProject)
 		id, color, name = parse("|Hitem:1a|h|c00ff00[Example Item]|r|h")
 		assert(id == 26 and color == 65280 and name == "Example Item")
 	end)
+
+	test("window title reports XP gained without movement", function()
+		local now, xp, title, titleUpdates = 111, 0, nil, 0
+		local player = {
+			Address = 500, Name = "Wanderer", X = 12, Z = 34,
+			LastExpUpdateTime = 100, ExpUpdateInterval = 10, ExpInsertPos = 0,
+			ExpTable = {}, ExpTableMaxSize = 10, ExpPerMin = 0, TimeTillLevel = 0,
+		}
+		local env = loadFunctions({
+			player = player, BOT_VERSION = "test", sprintf = string.format,
+			language = { [600] = "%s [%s] (%d,%d) - %d exp/min, %d minutes till level up" },
+			os = { time = function() return now end, difftime = os.difftime },
+			addresses = {
+				class_info = { base = 100, offset = 40, size = 64, level = 8 },
+				game_root = { pawn = { class1 = 4 } }, exp_table = 200,
+			},
+			memoryReadUInt = function(_, address)
+				assert(address == 100)
+				return 1000
+			end,
+			getHwnd = function() return 1 end,
+			setWindowName = function(_, value)
+				title, titleUpdates = value, titleUpdates + 1
+			end,
+		})
+		env.isInGame = function() return true end
+		env.getProc = function() return 1 end
+		env.getBaseAddress = function(address) return address end
+		env.memoryReadRepeat = function(kind, _, address, offset)
+			if kind == "int" and address == 504 then return 2 end
+			if kind == "int" and address == 1112 then return 10 end
+			if kind == "int" and address == 1104 then return xp end
+			assert(kind == "intptr" and address == 200 and offset == 72, "Unexpected XP read address")
+			return 2200
+		end
+
+		env.timedSetWindowName()
+		assert(titleUpdates == 1 and player.LastExp == 0)
+		now, xp = 123, 120
+		env.timedSetWindowName()
+		assert(title == "test [Wanderer] (12,34) - 600 exp/min, 3 minutes till level up")
+		env.timedSetWindowName()
+		assert(titleUpdates == 2)
+		now, xp = 133, nil
+		player.X = 13
+		env.timedSetWindowName()
+		assert(title == "test [Wanderer] (13,34) - 600 exp/min, 3 minutes till level up")
+		now, xp = 141, 150
+		env.timedSetWindowName()
+		assert(title == "test [Wanderer] (13,34) - 300 exp/min, 6 minutes till level up")
+	end)
 end
