@@ -438,78 +438,66 @@ function pauseOnDeath()
 	stopPE()
 end
 
-local LAST_PLAYER_X = 0
-local LAST_PLAYER_Z = 0
-function timedSetWindowName(profile)
-	-- Update our exp gain
-	if isInGame() and ( os.difftime(os.time(), player.LastExpUpdateTime) > player.ExpUpdateInterval) then
-		local classInfoBase = memoryReadUInt(getProc(), getBaseAddress(addresses.class_info.base)) + addresses.class_info.offset
-		player.Class1 = memoryReadRepeat("int", getProc(), player.Address + addresses.game_root.pawn.class1) or player.Class1
-		player.Level = memoryReadRepeat("int", getProc(), classInfoBase + (addresses.class_info.size * (player.Class1 - 1) + addresses.class_info.level)) or player.Level
-		player.XP = memoryReadRepeat("int", getProc(), getBaseAddress(addresses.class_info.base) + (addresses.class_info.size * (player.Class1 - 1))) or player.XP
+local function updateWindowExperience(now, elapsed)
+	local proc = getProc()
+	local info = addresses.class_info
+	local classInfoBase = memoryReadUInt(proc, getBaseAddress(info.base))
+	local class = memoryReadRepeat("int", proc, player.Address + addresses.game_root.pawn.class1)
+	if not classInfoBase or classInfoBase == 0 or not class or class < 1 then return end
 
-		if player.XP == 0 or player.Level == 0 then return end
+	-- XP and level both belong to the dereferenced class record, as in CPlayer:update().
+	local classRecord = classInfoBase + info.offset + info.size * (class - 1)
+	local level = memoryReadRepeat("int", proc, classRecord + info.level)
+	local xp = memoryReadRepeat("int", proc, classRecord)
+	if not level or level < 1 or not xp or xp < 0 then return end
 
-		local newExp = player.XP or 0
-		local maxExp = memoryReadRepeat("intptr", getProc(), getBaseAddress(addresses.exp_table), (player.Level-1) * 8) or 1
-
-		player.LastExpUpdateTime = os.time()					-- Reset timer
-
-		if (type(newExp) ~= "number") then
-			newExp = 0
-		end
-		if (type(maxExp) ~= "number") then
-			maxExp = 1
-		end
-
-		-- If we have not begun tracking exp, start by gathering
-		-- our current value, but do not count it as a gain
-		if (player.ExpInsertPos == 0) then
-			player.ExpInsertPos = 1
-			player.LastExp = newExp
-		else
-			local gain = 0
-			local expGainSum = 0
-			local valueCount = 0
-
-			if (newExp > player.LastExp) then
-				gain = newExp - player.LastExp
-			elseif (newExp < player.LastExp) then
-				-- We probably just leveled up. Just get our current, new value and use that.
-				gain = newExp
-			end
-
-			player.LastExp = newExp
-			player.ExpTable[player.ExpInsertPos] = gain
-			player.ExpInsertPos = player.ExpInsertPos + 1
-			if (player.ExpInsertPos > player.ExpTableMaxSize) then
-				player.ExpInsertPos = 1
-			end
-
-			for i, v in pairs(player.ExpTable) do
-				valueCount = valueCount + 1
-				expGainSum = expGainSum + v
-			end
-
-			player.ExpPerMin = expGainSum / ( valueCount * player.ExpUpdateInterval / 60 )
-			player.TimeTillLevel = (maxExp - newExp) / player.ExpPerMin
-			if (player.TimeTillLevel > 9999) then
-				player.TimeTillLevel = 9999
-			elseif (player.TimeTillLevel < 0) then
-				player.TimeTillLevel = 0
-			end
-		end
+	player.Class1, player.Level, player.XP = class, level, xp
+	player.LastExpUpdateTime = now
+	if player.ExpInsertPos == 0 then
+		player.ExpInsertPos = 1
+		player.LastExp = xp
+		return
 	end
+
+	local gain = xp - player.LastExp
+	if gain < 0 then
+		-- After a level-up the XP counter starts over at zero.
+		gain = xp
+	end
+	player.LastExp = xp
+	player.ExpTable[player.ExpInsertPos] = { gain = gain, seconds = elapsed }
+	player.ExpInsertPos = player.ExpInsertPos % player.ExpTableMaxSize + 1
+
+	local totalGain, totalSeconds = 0, 0
+	for _, sample in pairs(player.ExpTable) do
+		totalGain = totalGain + sample.gain
+		totalSeconds = totalSeconds + sample.seconds
+	end
+	player.ExpPerMin = totalGain * 60 / totalSeconds
+
+	local maxExp = memoryReadRepeat("intptr", proc, getBaseAddress(addresses.exp_table), (level - 1) * 8)
+	player.TimeTillLevel = 0
+	if maxExp and maxExp > xp then
+		player.TimeTillLevel = player.ExpPerMin > 0 and math.min(9999, (maxExp - xp) / player.ExpPerMin) or 9999
+	end
+end
+
+local lastWindowTitle
+function timedSetWindowName(profile)
+	local now = os.time()
+	local elapsed = os.difftime(now, player.LastExpUpdateTime)
+	if (player.ExpInsertPos == 0 or elapsed >= player.ExpUpdateInterval) and isInGame() then
+		updateWindowExperience(now, elapsed)
+	end
+
 	local displayname = player.Name
 	if #displayname > 8 then
 		displayname = string.sub(displayname, 1, 7) .. "*"
 	end
-	if ((player.X ~= LAST_PLAYER_X) or (player.Z ~= LAST_PLAYER_Z)) then
-		setWindowName(getHwnd(), sprintf(language[600],
-		BOT_VERSION, displayname, player.X, player.Z, player.ExpPerMin, player.TimeTillLevel))
-
-		LAST_PLAYER_X = player.X
-		LAST_PLAYER_Z = player.Z
+	local title = sprintf(language[600], BOT_VERSION, displayname, player.X, player.Z, player.ExpPerMin, player.TimeTillLevel)
+	if title ~= lastWindowTitle then
+		setWindowName(getHwnd(), title)
+		lastWindowTitle = title
 	end
 end
 
@@ -790,7 +778,7 @@ local function decodeMacroResult(raw, script)
 	return unpack(ret)
 end
 
-function RoMScript(script)
+function RoMScript(script, singleAttempt)
 	-- Check if in game
 	if not isInGame() then
 		-- Cannot execute RoMScript. Not in game.
@@ -805,6 +793,7 @@ function RoMScript(script)
 	local _, commandName = readMacro(commandMacro)
 	local _, resultName = readMacro(resultMacro)
 	if commandName ~= COMMAND_MACRO_NAME or resultName ~= RESULT_MACRO_NAME then
+		if singleAttempt then return nil, "RoMBot macros unavailable" end
 		setupMacros()
 	end
 
@@ -846,6 +835,7 @@ function RoMScript(script)
 			local startWaitTime = getTime()
 			while (memoryReadByte(getProc(), macro_address + addresses.macro.size *(resultMacro - 1) + addresses.macro.content) == 6) do
 				if (deltaTime(getTime(), startWaitTime) > 800) then
+					if singleAttempt then return nil, "RoMScript timed out" end
 					if settings.options.DEBUGGING then
 						printf("0x%X\n", addresses.editBoxHasFocus_address)
 					end

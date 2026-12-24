@@ -95,6 +95,18 @@ return function(test, loadProject)
 		assert(calls.focusReads == 2)
 	end)
 
+	test("RoMScript single attempt stops without changing focus or macros", function()
+		local execute, calls = fixture({ timeout = true })
+		local result, reason = execute("test", true)
+		assert(result == nil and reason == "RoMScript timed out")
+		assert(#calls.commands == 1 and calls.focusReads == 0)
+
+		execute, calls = fixture({ moved = true })
+		result, reason = execute("test", true)
+		assert(result == nil and reason == "RoMBot macros unavailable")
+		assert(calls.setups == 0 and #calls.commands == 0)
+	end)
+
 	test("RoMScript reinitializes moved macros", function()
 		local execute, calls = fixture({ moved = true })
 		assert(execute("test") == 7 and calls.setups == 1)

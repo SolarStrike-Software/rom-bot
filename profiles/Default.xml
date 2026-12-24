@@ -47,6 +47,7 @@
 		<option name="WAYPOINTS"			value="" />  			<!-- leave empty to show a list -->
 		<option name="RETURNPATH"			value="" />
 		<option name="PATH_TYPE"			value="waypoints" />	<!-- waypoints | wander -->
+		<option name="NAVIGATION_ENABLED" value="false" />	<!-- Experimental. Selects the current map from the installed navmesh catalog. -->
 		<option name="WANDER_RADIUS"		value="500" />
 		<option name="WAYPOINT_DEVIATION"	value="0" />
 		<option name="QUICK_TURN" 			value="true" />

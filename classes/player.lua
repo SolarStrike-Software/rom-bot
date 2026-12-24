@@ -1821,19 +1821,28 @@ function CPlayer:fight()
 			printf(language[25], suggestedRange, dist)
 			-- move into distance
 			local success, reason
+			local navData = getProfileNavigationData and getProfileNavigationData(settings.profile.options)
+			local function approach(range, keepMoving)
+				if navData then
+					-- Use the same threshold as the fight loop, including custom melee distances.
+					return moveNavigationWaypoint(self, target, navData, suggestedRange)
+				end
+				return self:moveTo(target, true, keepMoving, range)
+			end
 
 			if (settings.profile.options.COMBAT_TYPE == "ranged" or
 			  self.ranged_pull == true) then		-- melees with timed ranged pull
 				if dist > suggestedRange then -- move closer
-					success, reason = self:moveTo(target, true, true, suggestedRange)
+					success, reason = approach(suggestedRange, true)
 				end
 				if (success) then
 					timedAttack()
 				end
 			else 	-- normal melee
-				success, reason = self:moveTo(target, true, false, 50)
+				success, reason = approach(50, false)
 				-- Start melee attacking
-				if (settings.profile.options.COMBAT_TYPE == "melee") then
+				if settings.profile.options.COMBAT_TYPE == "melee" and
+					not (navData and (reason == WF_TARGET or reason == WF_NONE) and not success) then
 					timedAttack()
 				end
 			end
@@ -1846,7 +1855,7 @@ function CPlayer:fight()
 				break
 			end
 
-			if (not success) then
+			if not success and not (navData and (reason == WF_DIST or reason == WF_TARGET or reason == WF_NONE)) then
 				self:unstick()
 			end
 
@@ -2601,13 +2610,129 @@ function evalTargetDefault(address, target)
 	return true
 end
 
-function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range)
+-- The measured waterfall route uses both gaits. Restore the player's
+-- selection before handing control back to ordinary travel or combat.
+function CPlayer:withNavigationGait(move)
+	local getMovement, setMovement = self.getMovement, self.setMovement
+	local savedGet = rawget(self, "getMovement")
+	local savedSet = rawget(self, "setMovement")
+	local originalWalking = getMovement(self) < 0
+	local walking = originalWalking
+
+	local function selectGait(wanted)
+		if wanted == nil then wanted = originalWalking end
+		if wanted == walking then return true end
+		if not RoMScript("(function() ToggleRun(); return true end)()", true) then return false end
+		walking = wanted
+		yrest(100)
+		return true
+	end
+
+	function self:getMovement() return getMovement(self) % 128 end
+	function self:setMovement(input)
+		local gait = getMovement(self) < 0 and -128 or 0
+		return setMovement(self, input + gait)
+	end
+
+	local ok, arrived, failure = pcall(move, selectGait)
+	local restored, gaitRestored = pcall(function()
+		self:setMovement(MOVEMENT_STILL)
+		return selectGait()
+	end)
+	self.getMovement, self.setMovement = savedGet, savedSet
+	if not ok then error(arrived, 0) end
+	if not restored then error(gaitRestored, 0) end
+	if not gaitRestored then return false, WF_STUCK end
+	return arrived, failure
+end
+
+function CPlayer:moveNavigationHandoff(point, waypointType, checkLeg, selectGait, canMove)
+	local forward = settings.hotkeys.MOVE_FORWARD.key
+	local stalled = 0
+	local overshot, correcting = false, false
+	for _ = 1, 24 do
+		if canMove and not canMove() then return false, WF_TARGET end
+		self:updateXYZ()
+		self:updateHP()
+		self:updateAlive()
+		if self.HP < 1 or not self.Alive then return false, WF_NONE end
+		self:updateBattling()
+		if self.Battling and not self.Fighting and waypointType ~= WPT_TRAVEL then return false, WF_COMBAT end
+		if self:getMovement() ~= 0 then return false, WF_STUCK end
+		local walkable, arrived = checkLeg(self)
+		if arrived then return true, WF_NONE end
+		if not walkable then return false, WF_STUCK end
+		-- A single running frame can cross a whole station. Correct only a
+		-- confirmed miss on a clear leg. Continuous climbs must keep their gait.
+		if overshot and not correcting and selectGait and point.waterfallWalking == false
+			and not point.waterfallContinuous and not point.waterfallDestination then
+			if not selectGait(true) then return false, WF_STUCK end
+			correcting, stalled = true, 0
+		end
+		if point.waterfallContinuous and math.abs(point.Y-self.Y) > 2 then
+			local step = CWaypoint(point.X, point.Z)
+			step.Type = waypointType
+			local arrivalDistance = point.waterfallWalking and 1.25 or 4.5
+			local moved, reason = self:moveTo(step, true, nil, nil, arrivalDistance, canMove)
+			releaseKeys()
+			if not moved and reason ~= WF_STUCK then return false, reason end
+			yrest(300)
+			if canMove and not canMove() then return false, WF_TARGET end
+			self:updateXYZ()
+			local onRoute, reached = checkLeg(self)
+			if self:getMovement() ~= 0 or not onRoute then return false, WF_STUCK end
+			if reached then return true, WF_NONE end
+			if distance(self, point) > math.max(4, arrivalDistance) then return false, WF_STUCK end
+		end
+		local dx, dz = point.X - self.X, point.Z - self.Z
+		local remaining = math.sqrt(dx * dx + dz * dz)
+		local approach = point.waterfallSurface == "waterfallApproach"
+		local pulseRadius = approach and math.min(.8, remaining / 2) or .65
+		local limit = math.max(10, math.min(95, (remaining - .6) * 12))
+		if correcting then
+			limit = math.min(140, math.max(15, (remaining - .4) * 50) + stalled * 15)
+		elseif point.waterfallContinuous and remaining > 3 then
+			-- A measured rise can slide the character back if input is released on it.
+			limit = math.min(320, (remaining - .6) * 30)
+		elseif approach then
+			limit = math.min(100, math.max(10, (remaining - .9) * 11) + stalled * 12)
+		elseif point.waterfallSurface ~= "waterfall" and point.waterfallDestination and point.waterfallDestination ~= "waterfall" and
+			point.waterfallDestination ~= "waterfallApproach" and remaining < .8 then
+			-- A tiny alignment pulse can end before the client processes the input.
+			limit = math.min(40, limit + stalled * 10)
+		elseif point.waterfallSurface ~= "waterfall" and not point.waterfallDestination then
+			limit = math.min(140, limit + stalled * 15)
+		end
+		self:faceDirection(math.atan2(dz, dx), 0)
+		local started = getTime()
+		keyboardHold(forward)
+		repeat
+			rest(5)
+			self:updateXYZ()
+			local x, z = point.X - self.X, point.Z - self.Z
+			if x * x + z * z <= pulseRadius^2 or x * dx + z * dz <= 0 then break end
+		until deltaTime(getTime(), started) >= limit
+		keyboardRelease(forward)
+		yrest(approach and 460 or 300)
+		if canMove and not canMove() then return false, WF_TARGET end
+		self:updateXYZ()
+		local x, z = point.X - self.X, point.Z - self.Z
+		overshot = x * dx + z * dz < 0
+		if remaining - math.sqrt(x * x + z * z) >= .15 then stalled = 0 else stalled = stalled + 1 end
+	end
+	local _, arrived = checkLeg(self)
+	if arrived and self:getMovement() == 0 then return true, WF_NONE end
+	return false, WF_STUCK
+end
+
+function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range, arrivalDistance, canMove)
 	if settings.profile.options.PARTYLEADER_WAIT and GetPartyMemberName(1) then
 		if not checkparty(150) then
 			releaseKeys()
 			repeat yrest(500) self:updateBattling() until checkparty(150) or self.Battling
 		end
 	end
+	if canMove and not canMove() then releaseKeys(); return false, WF_TARGET end
 	local function passed_point(lastpos, point)
 		point.X = tonumber(point.X)
 		point.Z = tonumber(point.Z)
@@ -2698,6 +2823,7 @@ function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range)
 	local rotateStartTime = os.time()
 	local turningDir = -1 -- 0 = left, 1 = right
 	while (angleDif > math.rad(65)) do
+		if canMove and not canMove() then releaseKeys(); return false, WF_TARGET end
 		self:updateHP()
 		self:updateAlive()
 		if (self.HP < 1 or self.Alive == false) then
@@ -2758,9 +2884,10 @@ function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range)
 	local turning = false
 
 	local loopstart
-	local loopduration = 100 -- The duration we want the loop to take
-	local successdist = 10
+	local loopduration = arrivalDistance and 20 or 100
+	local successdist = arrivalDistance or 10
 	repeat
+		if canMove and not canMove() then releaseKeys(); return false, WF_TARGET end
 		player:checkAddress()
 		loopstart = os.clock()
 
@@ -2799,8 +2926,9 @@ function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range)
 			end
 		end
 
-		-- We're still making progress
-		if (dist < lastDist) then
+		-- Collision jitter can keep a precise mesh step alive indefinitely.
+		-- Count a full unit of accumulated progress on those steps only.
+		if dist < lastDist and (not arrivalDistance or dist < successdist or lastDist - dist >= 1) then
 			self.LastDistImprove = os.time()
 			lastDist = dist
 			lastpos = {X=self.X, Z=self.Z, Y=self.Y}
@@ -2850,7 +2978,7 @@ function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range)
 		end
 
 		-- Check if past waypoint
-		if passed_point(lastpos, waypoint) then
+		if not arrivalDistance and passed_point(lastpos, waypoint) then
 		   -- waypoint reached
 		   break
 		end
