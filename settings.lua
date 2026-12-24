@@ -36,6 +36,7 @@ settings_default = {
 			WAYPOINTS = "demo.xml",
 			RETURNPATH = nil,
 			PATH_TYPE = "waypoints",
+			NAVIGATION_ENABLED = false,
 			WANDER_RADIUS = 500,
 			WAYPOINT_DEVIATION = 0,
 			LOOT = true,
@@ -589,7 +590,11 @@ function settings.loadProfile(_name)
 		local elements = node:getElements()
 
 		for i, v in pairs(elements) do
-			settings.profile.options[v:getAttribute("name")] = v:getAttribute("value")
+			local name, value = v:getAttribute("name"), v:getAttribute("value")
+			if name == "NAVIGATION_DATA" and type(value) == "string" and value:match("^navmesh[/\\]") then
+				value = getExecutionPath() .. "/" .. value
+			end
+			settings.profile.options[name] = value
 		end
 	end
 
@@ -1117,7 +1122,7 @@ function settings.loadProfile(_name)
 	if (d3d_check == 'nil') then
 		cprintf_ex("|yellow|[!]|lightgray| d303Fix is not installed; some waypoints might not work correctly.\n"
 		.. "You can fix this by copying the '#d303fix' folder from 'rom/devtools' to the game's 'interface/addons' folder.")
-	elseif (RoMScript("d303Fix.NumVer") < 10) then
+	elseif ((tonumber(RoMScript("d303Fix.NumVer")) or math.huge) < 10) then
 		cprintf_ex("|yellow|[!]|lightgray| d303Fix is out of date.\nPlease update it by copying the '#d303fix' folder from 'rom/devtools' to the game's 'interface/addons' folder.\n")
 	end
 

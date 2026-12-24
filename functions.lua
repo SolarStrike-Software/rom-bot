@@ -790,7 +790,7 @@ local function decodeMacroResult(raw, script)
 	return unpack(ret)
 end
 
-function RoMScript(script)
+function RoMScript(script, singleAttempt)
 	-- Check if in game
 	if not isInGame() then
 		-- Cannot execute RoMScript. Not in game.
@@ -805,6 +805,7 @@ function RoMScript(script)
 	local _, commandName = readMacro(commandMacro)
 	local _, resultName = readMacro(resultMacro)
 	if commandName ~= COMMAND_MACRO_NAME or resultName ~= RESULT_MACRO_NAME then
+		if singleAttempt then return nil, "RoMBot macros unavailable" end
 		setupMacros()
 	end
 
@@ -846,6 +847,7 @@ function RoMScript(script)
 			local startWaitTime = getTime()
 			while (memoryReadByte(getProc(), macro_address + addresses.macro.size *(resultMacro - 1) + addresses.macro.content) == 6) do
 				if (deltaTime(getTime(), startWaitTime) > 800) then
+					if singleAttempt then return nil, "RoMScript timed out" end
 					if settings.options.DEBUGGING then
 						printf("0x%X\n", addresses.editBoxHasFocus_address)
 					end

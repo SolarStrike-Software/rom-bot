@@ -12,6 +12,8 @@ include("addresses.lua")
 include("database.lua")
 include("functions.lua")
 include("classes/player.lua")
+include("navigation.lua")
+include("navigation_routes.lua")
 include("classes/equipment.lua")
 include("classes/inventory.lua")
 include("classes/bank.lua")
@@ -283,6 +285,7 @@ function main()
 	end
 	setWindowName(getHwnd(), sprintf("RoM Bot %s [%s]", BOT_VERSION, displayname))
 	settings.loadProfile(load_profile_name)
+	printNavigationStatus(settings.profile.options)
 	if RoMScript("GC_GetMouseMoveEnable()") == false then
 		cprintf(cli.yellow, language[190],"Click to Move") -- The bot requires 'Click to Move'
 		RoMCode("GC_SetMouseMoveEnable(true)")
@@ -978,18 +981,21 @@ function main()
 			local route = player.Returning and __RPL or __WPL
 			local wp = route:getNextWaypoint()
 			local wpnum = route.CurrentWaypoint
+			local navData = getProfileNavigationData(settings.profile.options)
+			local wandering = navData and route:getMode() == "wander"
+			if wandering and route:getRadius() == 0 then navData = nil end
 
 			if (player.Returning) then
 				wptag = (wp.Tag~='' and ' tag: '..wp.Tag or '')
 				cprintf(cli.green, language[13], wpnum, wp.X, wp.Z, wptag)   -- Moving to returnpath waypoint
-			else
+			elseif not (wandering and navData) then
 				wptag = (wp.Tag~='' and ' tag: '..wp.Tag or '')
 				cprintf(cli.green, language[6], wpnum, wp.X, wp.Z, wptag)   -- Moving to waypoint
 			end
 
 			player.Current_waypoint_type = wp.Type		-- remember current waypoint type
 
-			local success, reason = player:moveTo(wp, nil, true)
+			local success, reason = moveNavigationWaypoint(player, wp, navData, nil, wandering and route or nil)
 
 			player:updateMounted()
 			if not player.Mounted then

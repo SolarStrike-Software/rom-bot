@@ -20,8 +20,16 @@ dig into the code and configure things rather than simply click some buttons.
 
 # Local navmesh builder
 
-Use [the Windows navmesh builder](devtools/navmesh-builder/README.md) to generate
-the Howling Mountains, Silverspring, and Varanas atlas from your Steam installation.
+Map extraction is optional. Existing profiles, ordinary waypoints, wander and
+combat work without running the builder. Navigation is off by default.
+
+To try map-based routing, double-click [bin/rombot-navmesh.exe](devtools/navmesh-builder/README.md).
+It looks for Steam and Gameforge installations. Choose your game folder and
+confirm the build. Allow about 70 GB and 45 minutes for all available maps
+(the default), or choose the smaller regional build covering the Howling
+Mountains, Silverspring and Varanas. Set `NAVIGATION_ENABLED` to `true` in your
+profile and restart the bot after installing or changing map data. Check the
+startup message for the selected maps or a fallback to ordinary movement.
 
 # Unit tests
 
@@ -40,6 +48,10 @@ error if a test fails.
 ## Use the updater tool
 The easiest approach is to simply run the `rombot_updater.exe`. This will
 automatically update all of your RoM-Bot files.
+Back up edits to bundled files such as `profiles/Default.xml` first. The
+updater replaces files with matching names. Keep your own profiles and
+waypoints under unique filenames. Generated map folders are separate from
+the update.
 
 ## Do it manually
 Alternatively, you can always download a fresh copy of the latest RoM-Bot scripts

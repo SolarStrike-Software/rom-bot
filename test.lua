@@ -5,7 +5,7 @@ local suites = {
 	"skill_book", "waypoints", "store", "player", "pawn", "skill",
 	"world_objects", "item_storage",
 	"item", "cursor", "camera",
-	"item_slots", "class_data", "companions",
+	"item_slots", "class_data", "companions", "navigation",
 }
 local passed, failed = 0, 0
 local standard = {
