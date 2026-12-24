@@ -9,7 +9,7 @@ const MESH: &[u8] = b"\x48\x60\xc6\xa8\x47\x41\x23\x2d\xc5\x3a\x0d\xab\x00\x27\x
 const MORPH: &[u8] = b"\x9c\x09\x2a\x3b\xac\x49\x1e\xaf\x66\x5c\x3b\x89\x3b\xce\x01\x72";
 const MODEL_FRAME: &[u8] = b"\xf4\x51\xaf\xd3\x36\x44\x58\x40\xa3\xb5\x6d\x83\x66\xcc\x24\xa5";
 const MODEL_DESCRIPTOR: &[u8] = b"\xb3\x82\x59\x90\x8a\x49\x48\xff\x0a\x4d\x33\x93\x39\x4a\xb2\x3c";
-pub const UNIT: Transform = [1., 1., 1., 0., 0., 0., 1., 0., 0., 0.];
+pub const UNIT: Transform = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0];
 const EXCLUDED: &[&str] = &[
     "water", "lake", "lava", "magma", "pond", "light", "ceiling", "glow", "fog", "pillar", "roof",
 ];
@@ -17,9 +17,9 @@ const EXCLUDED: &[&str] = &[
 pub fn transform(p: Point, t: Transform) -> Point {
     let [sx, sy, sz, qx, qy, qz, qw, px, py, pz] = t;
     let [x, y, z] = [p[0] * sx, p[1] * sy, p[2] * sz];
-    let a = 2. * (qy * z - qz * y);
-    let b = 2. * (qz * x - qx * z);
-    let c = 2. * (qx * y - qy * x);
+    let a = 2.0 * (qy * z - qz * y);
+    let b = 2.0 * (qz * x - qx * z);
+    let c = 2.0 * (qx * y - qy * x);
     [
         px + x + qw * a + qy * c - qz * b,
         py + y + qw * b + qz * a - qx * c,
@@ -28,7 +28,7 @@ pub fn transform(p: Point, t: Transform) -> Point {
 }
 
 fn valid(t: &Transform) -> bool {
-    (t[3..7].iter().map(|x| x * x).sum::<f64>() - 1.).abs() < 0.002
+    (t[3..7].iter().map(|x| x * x).sum::<f64>() - 1.0).abs() < 0.002
 }
 
 pub fn paths(data: &[u8]) -> impl Iterator<Item = (usize, usize)> + '_ {
@@ -481,7 +481,7 @@ pub fn walkable([a, b, c]: Triangle, max_grade: f64) -> bool {
     let [vx, vy, vz] = std::array::from_fn(|i| b[i] - a[i]);
     let [ux, uy, uz] = std::array::from_fn(|i| c[i] - a[i]);
     let ny = vz * ux - vx * uz;
-    ny > 0. && (vy * uz - vz * uy).hypot(vx * uy - vy * ux) <= max_grade * ny
+    ny > 0.0 && (vy * uz - vz * uy).hypot(vx * uy - vy * ux) <= max_grade * ny
 }
 
 #[derive(Default)]
@@ -490,7 +490,7 @@ pub struct Surface {
 }
 
 fn bin(n: f64) -> i32 {
-    (n / 16.).floor() as i32
+    (n / 16.0).floor() as i32
 }
 
 pub fn floor_mesh(parts: impl Iterator<Item = Triangle>) -> crate::mesh::Mesh {
@@ -500,7 +500,7 @@ pub fn floor_mesh(parts: impl Iterator<Item = Triangle>) -> crate::mesh::Mesh {
     let mut faces = Vec::new();
     for tri in parts.filter(|&t| walkable(t, 0.75)) {
         let [a, b, c] = [tri[2], tri[1], tri[0]].map(|p| {
-            let key = p.map(|v| (v * 1000.).round() as i64);
+            let key = p.map(|v| (v * 1000.0).round() as i64);
             *indices.entry(key).or_insert_with(|| {
                 vertices.push(p);
                 vertices.len() - 1
@@ -560,12 +560,12 @@ impl Surface {
     }
 
     pub fn has_tile(&self, x: f64, z: f64) -> bool {
-        (bin(x)..bin(x + 480.))
-            .any(|i| (bin(z)..bin(z + 480.)).any(|j| self.bins.contains_key(&(i, j))))
+        (bin(x)..bin(x + 480.0))
+            .any(|i| (bin(z)..bin(z + 480.0)).any(|j| self.bins.contains_key(&(i, j))))
     }
 
     pub fn heights(&self, x: f64, z: f64) -> impl Iterator<Item = f64> + '_ {
-        let p = [x, 0., z];
+        let p = [x, 0.0, z];
         self.bins
             .get(&(bin(x), bin(z)))
             .into_iter()

@@ -99,7 +99,16 @@ pub fn write_atlas(
                             &native,
                             areas.unwrap_or_default(),
                         );
-                        g.augment_guarded(world, key, key, &mut mesh, Some(&|t| mask.allows(t)));
+                        // Render-only fences can sit entirely in a gap in the
+                        // native graph, leaving no removed face for the mask.
+                        let clear_of_fences = obstacles.fence_guard(key);
+                        g.augment_guarded(
+                            world,
+                            key,
+                            key,
+                            &mut mesh,
+                            Some(&|t| mask.allows(t) && (!mountain || clear_of_fences(t))),
+                        );
                     }
                 }
             }
@@ -172,8 +181,8 @@ pub fn write_atlas(
                     "{{\"{}/{ra}\",\"{}/{rb}\",{{{axis},{line},{},{}}}}},",
                     tiled::name(a),
                     tiled::name(b),
-                    lo as f64 / 2.,
-                    hi as f64 / 2.
+                    lo as f64 / 2.0,
+                    hi as f64 / 2.0
                 )?;
                 seams += 1;
             }

@@ -10,7 +10,7 @@ pub fn sides(path: &[Point], i: usize, left: f64, right: f64) -> Result<[Point; 
     let b = path[(i + 1).min(path.len() - 1)];
     let (dx, dz) = (b[0] - a[0], b[2] - a[2]);
     let len = dx.hypot(dz);
-    if len == 0. {
+    if len == 0.0 {
         return Err("zero-length surveyed segment".into());
     }
     let [x, y, z] = path[i];
@@ -164,7 +164,7 @@ fn shelf(turn: Point) -> Mesh {
         } else {
             (turn, end, i - 14)
         };
-        let [x, y, z] = std::array::from_fn(|j| a[j] + (b[j] - a[j]) * k as f64 / 14.);
+        let [x, y, z] = std::array::from_fn(|j| a[j] + (b[j] - a[j]) * k as f64 / 14.0);
         let width = match i {
             0 | 1 => 0.7,
             2 => 1.50493,
@@ -194,7 +194,7 @@ fn waterfall(path: &[Point], shelf: &Mesh) -> Result<Mesh> {
         let len = u.hypot(v);
         let w = (0.7 / len).min(0.7);
         // At a width transition follow the dry leg on the narrow side.
-        let align = |a: f64, b: f64, width: f64| (a * width, 0., b * width);
+        let align = |a: f64, b: f64, width: f64| (a * width, 0.0, b * width);
         let (dx, dy, dz) = match i {
             5 => align(mx, mz, 0.35),
             1 => (-1.097, -0.2375, 4.2335),
@@ -205,10 +205,10 @@ fn waterfall(path: &[Point], shelf: &Mesh) -> Result<Mesh> {
             17 => (-0.5876, 0.6091, -0.0401),
             18 => (-0.7823, 0.6501, 0.0957),
             53 | 80..=85 => {
-                let p = sides(route, i, if i == 53 { 0.55 } else { 0.65 }, 0.)?[0];
-                (p[0] - x, 0., p[2] - z)
+                let p = sides(route, i, if i == 53 { 0.55 } else { 0.65 }, 0.0)?[0];
+                (p[0] - x, 0.0, p[2] - z)
             }
-            _ => (u * w / len, 0., v * w / len),
+            _ => (u * w / len, 0.0, v * w / len),
         };
         pairs.push([[x + dx, y + dy, z + dz], [x - dx, y - dy, z - dz]]);
     }
@@ -226,7 +226,7 @@ fn waterfall(path: &[Point], shelf: &Mesh) -> Result<Mesh> {
         let y = shelf
             .faces
             .iter()
-            .find_map(|f| models::floor_height(f.map(|i| shelf.vertices[i]), [x, 0., z]))
+            .find_map(|f| models::floor_height(f.map(|i| shelf.vertices[i]), [x, 0.0, z]))
             .ok_or("turn outside dry landing")?;
         if ring.len() == 4 {
             ring.extend([1, 0]);

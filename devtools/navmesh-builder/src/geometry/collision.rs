@@ -4,9 +4,9 @@ use crate::{
 };
 use std::collections::{BTreeMap, HashMap};
 
-const BIN: f64 = 16.;
-const CLEARANCE: f64 = 8.;
-const MARGIN: f64 = 1.;
+const BIN: f64 = 16.0;
+const CLEARANCE: f64 = 8.0;
+const MARGIN: f64 = 1.0;
 
 #[derive(Clone, Copy)]
 struct Solid {
@@ -50,10 +50,10 @@ impl Collision {
                 continue;
             }
             let point = [pose[7], pose[8], pose[9]];
-            if point[0] < bounds[0] - 960.
-                || point[0] > bounds[2] + 960.
-                || point[2] < bounds[1] - 960.
-                || point[2] > bounds[3] + 960.
+            if point[0] < bounds[0] - 960.0
+                || point[0] > bounds[2] + 960.0
+                || point[2] < bounds[1] - 960.0
+                || point[2] > bounds[3] + 960.0
             {
                 continue;
             }
@@ -61,10 +61,10 @@ impl Collision {
                 .entry(asset.as_slice())
                 .or_insert_with(|| fdb.collision_asset(asset, tiled));
             if *incomplete
-                && point[0] >= bounds[0] - 32.
-                && point[0] <= bounds[2] + 32.
-                && point[2] >= bounds[1] - 32.
-                && point[2] <= bounds[3] + 32.
+                && point[0] >= bounds[0] - 32.0
+                && point[0] <= bounds[2] + 32.0
+                && point[2] >= bounds[1] - 32.0
+                && point[2] <= bounds[3] + 32.0
             {
                 let issue = result
                     .issues
@@ -72,10 +72,10 @@ impl Collision {
                     .or_insert((0, point));
                 issue.0 += 1;
                 for key in bins(
-                    point[0] - 32.,
-                    point[2] - 32.,
-                    point[0] + 32.,
-                    point[2] + 32.,
+                    point[0] - 32.0,
+                    point[2] - 32.0,
+                    point[0] + 32.0,
+                    point[2] + 32.0,
                     BIN,
                 ) {
                     result.unknown.entry(key).or_default().push(point);
@@ -129,10 +129,10 @@ impl Collision {
                 .into_iter()
                 .fold(f64::NEG_INFINITY, f64::max)
         });
-        let low_x = min[0].max(bounds[0] - 480.);
-        let low_z = min[2].max(bounds[1] - 480.);
-        let high_x = max[0].min(bounds[2] + 480.);
-        let high_z = max[2].min(bounds[3] + 480.);
+        let low_x = min[0].max(bounds[0] - 480.0);
+        let low_z = min[2].max(bounds[1] - 480.0);
+        let high_x = max[0].min(bounds[2] + 480.0);
+        let high_z = max[2].min(bounds[3] + 480.0);
         if low_x > high_x || low_z > high_z {
             return;
         }
@@ -173,16 +173,16 @@ impl Collision {
                 x - MARGIN,
                 f64::NEG_INFINITY,
                 z - MARGIN,
-                x + 480. + MARGIN,
+                x + 480.0 + MARGIN,
                 f64::INFINITY,
-                z + 480. + MARGIN,
+                z + 480.0 + MARGIN,
             ],
             |_| true,
         ) || bins(
             x - MARGIN,
             z - MARGIN,
-            x + 480. + MARGIN,
-            z + 480. + MARGIN,
+            x + 480.0 + MARGIN,
+            z + 480.0 + MARGIN,
             BIN,
         )
         .any(|key| self.unknown.contains_key(&key))
@@ -207,7 +207,7 @@ impl Collision {
     }
 
     pub fn clear(&self, x: f64, z: f64, face: Triangle) -> bool {
-        self.clear_square(x, z, 4., face)
+        self.clear_square(x, z, 4.0, face)
     }
 
     pub fn clear_square(&self, x: f64, z: f64, width: f64, face: Triangle) -> bool {
@@ -220,17 +220,14 @@ impl Collision {
         let [x, z, x1, z1] = footprint;
         // The clearance footprint extends outside the face. Include its
         // extrapolated height range in the coarse reject before clipping.
-        let heights = [[x, 0., z], [x1, 0., z], [x, 0., z1], [x1, 0., z1]].map(|p| plane(face, p));
+        let heights =
+            [[x, 0.0, z], [x1, 0.0, z], [x, 0.0, z1], [x1, 0.0, z1]].map(|p| plane(face, p));
         let low = heights.into_iter().fold(f64::INFINITY, f64::min);
         let high = heights.into_iter().fold(f64::NEG_INFINITY, f64::max);
         for key in bins(x, z, x1, z1, BIN) {
-            if self
-                .unknown
-                .get(&key)
-                .into_iter()
-                .flatten()
-                .any(|p| p[0] + 32. >= x && p[0] - 32. <= x1 && p[2] + 32. >= z && p[2] - 32. <= z1)
-            {
+            if self.unknown.get(&key).into_iter().flatten().any(|p| {
+                p[0] + 32.0 >= x && p[0] - 32.0 <= x1 && p[2] + 32.0 >= z && p[2] - 32.0 <= z1
+            }) {
                 return false;
             }
         }
@@ -300,7 +297,7 @@ fn height_at(solid: &Solid, x: f64, z: f64) -> Option<f64> {
         return None;
     }
     let [a, b, c] = solid.triangle;
-    let p = [x, 0., z];
+    let p = [x, 0.0, z];
     let weights = [
         models::cross(b, c, p),
         models::cross(c, a, p),
@@ -322,7 +319,7 @@ fn obstructs(solid: Triangle, floor: Triangle, [x, z, x1, z1]: [f64; 4]) -> bool
     // comparing heights. The points retain Y even for vertical walls.
     let mut vertices = solid.to_vec();
     let mut clipped = Vec::with_capacity(7);
-    for (axis, edge, sign) in [(0, x, 1.), (0, x1, -1.), (2, z, 1.), (2, z1, -1.)] {
+    for (axis, edge, sign) in [(0, x, 1.0), (0, x1, -1.0), (2, z, 1.0), (2, z1, -1.0)] {
         let Some(&last) = vertices.last() else {
             return false;
         };
@@ -330,11 +327,11 @@ fn obstructs(solid: Triangle, floor: Triangle, [x, z, x1, z1]: [f64; 4]) -> bool
         for &b in &vertices {
             let da = sign * (a[axis] - edge);
             let db = sign * (b[axis] - edge);
-            if (da >= 0.) != (db >= 0.) {
+            if (da >= 0.0) != (db >= 0.0) {
                 let t = da / (da - db);
                 clipped.push(std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t));
             }
-            if db >= 0. {
+            if db >= 0.0 {
                 clipped.push(b);
             }
             a = b;

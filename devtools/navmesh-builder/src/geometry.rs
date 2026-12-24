@@ -18,12 +18,12 @@ use std::{
 };
 
 const SIDE: usize = 121;
-const STEP: f64 = 4.;
+const STEP: f64 = 4.0;
 const GRADE: f64 = 0.65;
 const FLOOR_TOLERANCE: f64 = 0.2;
-const SURVEY_AREA: f64 = 1600.;
+const SURVEY_AREA: f64 = 1600.0;
 const REGION_SURVEY_LIMIT: usize = 12;
-const SURVEY_SECTOR: f64 = 1920.;
+const SURVEY_SECTOR: f64 = 1920.0;
 
 #[derive(Default)]
 struct Counts {
@@ -219,8 +219,8 @@ impl Geometry {
                 self.survey(
                     3,
                     "native_decode",
-                    [x + 240., 0., z + 240.],
-                    [x + 240., 0., z + 240.],
+                    [x + 240.0, 0.0, z + 240.0],
+                    [x + 240.0, 0.0, z + 240.0],
                     err.to_string(),
                 );
                 false
@@ -288,9 +288,9 @@ impl Geometry {
         }
         if counts.conflicts > 0 {
             let p = [
-                x + 240.,
-                mesh::height_at(terrain, x + 240., z + 240.),
-                z + 240.,
+                x + 240.0,
+                mesh::height_at(terrain, x + 240.0, z + 240.0),
+                z + 240.0,
             ];
             self.survey(
                 2,
@@ -345,7 +345,7 @@ impl Geometry {
         native: bool,
     ) {
         let (x, z) = tiled::origin(key);
-        let p = [f64::from(x) + 240., 0., f64::from(z) + 240.];
+        let p = [f64::from(x) + 240.0, 0.0, f64::from(z) + 240.0];
         self.report.push((key, reason, native, Counts::default()));
         self.survey(2, reason, p, p, format!("{}: {detail}", tiled::name(key)));
     }
@@ -362,9 +362,9 @@ impl Geometry {
             let tri = face.map(|v| mesh.vertices[v]);
             let area = models::cross(tri[0], tri[1], tri[2]) * 0.5;
             let anchor =
-                std::array::from_fn(|axis| (tri[0][axis] + tri[1][axis] + tri[2][axis]) / 3.);
+                std::array::from_fn(|axis| (tri[0][axis] + tri[1][axis] + tri[2][axis]) / 3.0);
             let c = components.entry(root).or_default();
-            if c.area == 0. {
+            if c.area == 0.0 {
                 c.anchor = anchor;
             }
             c.area += area;
@@ -589,8 +589,8 @@ impl Geometry {
                 self.survey(
                     1,
                     "empty_geometry",
-                    [0.; 3],
-                    [0.; 3],
+                    [0.0; 3],
+                    [0.0; 3],
                     "No walkable geometry decoded for this map".to_owned(),
                 );
             } else {
@@ -676,7 +676,7 @@ impl Geometry {
         for (&(key, root), &id) in &index {
             let source = &self.tiles[&key].components[&root];
             let dest = regions.entry(tiled::root(&mut parents, id)).or_default();
-            if dest.added_area == 0. && source.added_area > 0. {
+            if dest.added_area == 0.0 && source.added_area > 0.0 {
                 dest.anchor = source.anchor;
             }
             dest.added_area += source.added_area;
@@ -688,10 +688,10 @@ impl Geometry {
             region_report,
             "region\ttiles\tadded_xz_area\tconnected_to_baseline\tx\ty\tz"
         )?;
-        let (mut total, mut connected, mut fragments) = (0., 0., 0);
+        let (mut total, mut connected, mut fragments) = (0.0, 0.0, 0);
         let mut unattached = Vec::new();
         for (id, region) in regions {
-            if region.added_area <= 0. {
+            if region.added_area <= 0.0 {
                 continue;
             }
             let [x, y, z] = region.anchor;
@@ -722,10 +722,10 @@ impl Geometry {
             let [x0, z0, x1, z1] = self.bounds.map(f64::from);
             let [x, y, z] = from;
             let (_, to) = [
-                (x - x0, [x0 - 4., y, z]),
-                (x1 - x, [x1 + 4., y, z]),
-                (z - z0, [x, y, z0 - 4.]),
-                (z1 - z, [x, y, z1 + 4.]),
+                (x - x0, [x0 - 4.0, y, z]),
+                (x1 - x, [x1 + 4.0, y, z]),
+                (z - z0, [x, y, z0 - 4.0]),
+                (z1 - z, [x, y, z1 + 4.0]),
             ]
             .into_iter()
             .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -804,9 +804,9 @@ impl Geometry {
 }
 
 fn key_at(x: f64, z: f64) -> Option<Key> {
-    let a = x / 480. + 96.;
-    let b = z / 480. + 96.;
-    (a.fract() == 0. && b.fract() == 0. && a >= 0. && b >= 0. && a < 65535. && b < 65535.)
+    let a = x / 480.0 + 96.0;
+    let b = z / 480.0 + 96.0;
+    (a.fract() == 0.0 && b.fract() == 0.0 && a >= 0.0 && b >= 0.0 && a < 65535.0 && b < 65535.0)
         .then_some((a as u16, b as u16))
 }
 
@@ -835,10 +835,10 @@ fn verified_seam(
         (left.z, right.z)
     };
     if left_along != right_along
-        || left_across + 480. != line
+        || left_across + 480.0 != line
         || right_across != line
         || lo < left_along
-        || hi > left_along + 480.
+        || hi > left_along + 480.0
         || left.water.is_none()
         || right.water.is_none()
     {
@@ -868,8 +868,8 @@ fn verified_seam(
             return false;
         }
     }
-    let along = lo.min(left_along + 476.);
-    for (tile, across) in [(left, line - 4.), (right, line)] {
+    let along = lo.min(left_along + 476.0);
+    for (tile, across) in [(left, line - 4.0), (right, line)] {
         let (x, z) = if axis == 0 {
             (across, along)
         } else {
@@ -887,28 +887,28 @@ fn verified_seam(
 fn recovered_seam_requires_both_edges_to_match_nearby_raw_ground() {
     let tile = |x, y| Terrain {
         x,
-        z: 0.,
+        z: 0.0,
         height: vec![y; 65 * 65],
         water: Some(f64::NEG_INFINITY),
         water_layers: Vec::new(),
     };
-    let a = tile(0., 5.);
-    let b = tile(480., 5.05);
+    let a = tile(0.0, 5.0);
+    let b = tile(480.0, 5.05);
     let mut seam = tiled::SeamCandidate {
         roots: (0, 0),
         span: [0, 480, 200, 204],
-        heights: [[5.; 2], [5.05; 2]],
+        heights: [[5.0; 2], [5.05; 2]],
     };
     let scene = Collision::default();
     assert!(verified_seam(&a, &b, &seam, &scene));
-    assert!(!verified_seam(&a, &tile(480., 5.25), &seam, &scene));
+    assert!(!verified_seam(&a, &tile(480.0, 5.25), &seam, &scene));
     seam.heights[1] = [5.14; 2];
     assert!(!verified_seam(&a, &b, &seam, &scene));
 }
 
 fn clear_seam_strip(tile: &Terrain, scene: &Collision, x: f64, z: f64) -> bool {
     let source_span =
-        |p: f64, o: f64| ((p - o) / 7.5).floor() as usize..((p + 4. - o) / 7.5).ceil() as usize;
+        |p: f64, o: f64| ((p - o) / 7.5).floor() as usize..((p + 4.0 - o) / 7.5).ceil() as usize;
     for row in source_span(z, tile.z) {
         for col in source_span(x, tile.x) {
             let k = row * 65 + col;
@@ -921,11 +921,11 @@ fn clear_seam_strip(tile: &Terrain, scene: &Collision, x: f64, z: f64) -> bool {
     let vertex = |x, z| [x, mesh::height_at(tile, x, z), z];
     let [a, b, c, d] = [
         vertex(x, z),
-        vertex(x + 4., z),
-        vertex(x, z + 4.),
-        vertex(x + 4., z + 4.),
+        vertex(x + 4.0, z),
+        vertex(x, z + 4.0),
+        vertex(x + 4.0, z + 4.0),
     ];
-    let water = tile.water_over(x, z, x + 4., z + 4.) + 0.25;
+    let water = tile.water_over(x, z, x + 4.0, z + 4.0) + 0.25;
     [a, b, c, d].iter().all(|p| p[1] > water)
         && scene.clear(x, z, [a, b, c])
         && scene.clear(x, z, [b, d, c])
@@ -947,7 +947,7 @@ fn height_mismatch(a: &Border, b: &Border) -> Option<(Point, Point)> {
         for (_, ya) in spans {
             for (_, yb) in b.get(&[axis, line, lo, hi]).into_iter().flatten() {
                 let diff = (ya[0] - yb[0]).abs().max((ya[1] - yb[1]).abs());
-                if diff <= 0.02 || diff > 8. || best.is_some_and(|(old, _, _)| old <= diff) {
+                if diff <= 0.02 || diff > 8.0 || best.is_some_and(|(old, _, _)| old <= diff) {
                     continue;
                 }
                 let along = (f64::from(lo) + f64::from(hi)) * 0.5;
@@ -959,7 +959,7 @@ fn height_mismatch(a: &Border, b: &Border) -> Option<(Point, Point)> {
                     };
                     [x, (y[0] + y[1]) * 0.5, z]
                 };
-                best = Some((diff, point(ya, -2.), point(yb, 2.)));
+                best = Some((diff, point(ya, -2.0), point(yb, 2.0)));
             }
         }
     }
@@ -1006,7 +1006,7 @@ fn generate(
     } else {
         Vec::new()
     };
-    let key = |p: Point| p.map(|v| (v * 100000.).round_ties_even() as i64);
+    let key = |p: Point| p.map(|v| (v * 100000.0).round_ties_even() as i64);
     let mut vertices: HashMap<_, _> = mesh
         .vertices
         .iter()
@@ -1118,7 +1118,7 @@ fn generate(
                         if outdoor
                             && terrain_face.iter().zip(tri).any(|(p, q)| {
                                 let below = p[1] - q[1];
-                                below > FLOOR_TOLERANCE && below < 8.
+                                below > FLOOR_TOLERANCE && below < 8.0
                             })
                         {
                             continue;
@@ -1130,7 +1130,7 @@ fn generate(
                             continue;
                         }
                         let midpoint: Point =
-                            std::array::from_fn(|i| (tri[0][i] + tri[1][i] + tri[2][i]) / 3.);
+                            std::array::from_fn(|i| (tri[0][i] + tri[1][i] + tri[2][i]) / 3.0);
                         if !supports(collision, midpoint) {
                             continue;
                         }
@@ -1139,11 +1139,11 @@ fn generate(
                         if floor_added > previous {
                             floor_min = floor_min.min(midpoint[1]);
                             floor_max = floor_max.max(midpoint[1]);
-                            if floor_max - floor_min >= 8.
+                            if floor_max - floor_min >= 8.0
                                 || (outdoor
                                     && (midpoint[1] - collision::plane(terrain_face, midpoint))
                                         .abs()
-                                        >= 8.)
+                                        >= 8.0)
                             {
                                 counts.layers.get_or_insert(midpoint);
                             }
@@ -1267,7 +1267,7 @@ fn refine_level(
     if gaps.is_empty() {
         return Default::default();
     }
-    let key = |p: Point| p.map(|v| (v * 100000.).round_ties_even() as i64);
+    let key = |p: Point| p.map(|v| (v * 100000.0).round_ties_even() as i64);
     let xz = |p: Point| [p[0] as i32, p[2] as i32];
     let edge = |a: Point, b: Point| {
         let mut e = [xz(a), xz(b)];
@@ -1337,7 +1337,7 @@ fn refine_level(
         for i in 0..3 {
             let (a, b) = (coarse[i], coarse[(i + 1) % 3]);
             let at_border = |axis: usize, origin: f64| {
-                a[axis] == b[axis] && (a[axis] == origin || a[axis] == origin + 480.)
+                a[axis] == b[axis] && (a[axis] == origin || a[axis] == origin + 480.0)
             };
             if long_edge_parts.contains(&edge(a, b))
                 || (step < STEP && (at_border(0, terrain.x) || at_border(2, terrain.z)))
@@ -1453,7 +1453,7 @@ fn refine_level(
             mesh.vertices[face[1]],
             mesh.vertices[face[2]],
         );
-        let center = std::array::from_fn(|i| (a[i] + b[i] + c[i]) / 3.);
+        let center = std::array::from_fn(|i| (a[i] + b[i] + c[i]) / 3.0);
         let id = mesh.vertices.len();
         mesh.vertices.push(center);
         let mut ring = Vec::with_capacity(6);
@@ -1479,14 +1479,14 @@ mod tests {
     #[test]
     fn one_unit_faces_join_generated_two_unit_ground() {
         let terrain = Terrain {
-            x: 0.,
-            z: 0.,
-            height: vec![0.; 65 * 65],
+            x: 0.0,
+            z: 0.0,
+            height: vec![0.0; 65 * 65],
             water: Some(f64::NEG_INFINITY),
             water_layers: Vec::new(),
         };
         let mut mesh = Mesh {
-            vertices: vec![[6., 0., 4.], [6., 0., 6.], [4., 0., 6.]],
+            vertices: vec![[6.0, 0.0, 4.0], [6.0, 0.0, 6.0], [4.0, 0.0, 6.0]],
             faces: vec![[0, 1, 2]],
         };
         let (_, fine, _) = refine_level(
@@ -1498,7 +1498,7 @@ mod tests {
             &HashSet::from([0]),
             &mut mesh,
             None,
-            2.,
+            2.0,
         );
         assert_eq!(fine.len(), 4);
         let (roots, _) = tiled::topology(&mesh);
@@ -1508,20 +1508,20 @@ mod tests {
     #[test]
     fn fine_ground_stitches_to_generated_neighbor_without_splitting_old_faces() {
         let terrain = Terrain {
-            x: 0.,
-            z: 0.,
-            height: vec![0.; 65 * 65],
+            x: 0.0,
+            z: 0.0,
+            height: vec![0.0; 65 * 65],
             water: Some(f64::NEG_INFINITY),
             water_layers: Vec::new(),
         };
         let mut mesh = Mesh {
             vertices: vec![
-                [20., 0., 20.],
-                [24., 0., 20.],
-                [20., 0., 24.],
-                [8., 0., 4.],
-                [8., 0., 8.],
-                [4., 0., 8.],
+                [20.0, 0.0, 20.0],
+                [24.0, 0.0, 20.0],
+                [20.0, 0.0, 24.0],
+                [8.0, 0.0, 4.0],
+                [8.0, 0.0, 8.0],
+                [4.0, 0.0, 8.0],
             ],
             faces: vec![[0, 1, 2], [3, 4, 5]],
         };
@@ -1560,9 +1560,9 @@ mod tests {
     #[test]
     fn blank_outdoor_tile_needs_evidence_but_keeps_authored_floors() {
         let terrain = Terrain {
-            x: 0.,
-            z: 0.,
-            height: vec![0.; 65 * 65],
+            x: 0.0,
+            z: 0.0,
+            height: vec![0.0; 65 * 65],
             water: Some(f64::NEG_INFINITY),
             water_layers: Vec::new(),
         };
@@ -1574,9 +1574,13 @@ mod tests {
         assert!(mesh.faces.is_empty());
 
         let clip = bounds.map(f64::from);
-        collision.insert([[8., 12., 8.], [8., 12., 32.], [32., 12., 8.]], clip, true);
         collision.insert(
-            [[32., 12., 8.], [8., 12., 32.], [32., 12., 32.]],
+            [[8.0, 12.0, 8.0], [8.0, 12.0, 32.0], [32.0, 12.0, 8.0]],
+            clip,
+            true,
+        );
+        collision.insert(
+            [[32.0, 12.0, 8.0], [8.0, 12.0, 32.0], [32.0, 12.0, 32.0]],
             clip,
             true,
         );
@@ -1584,7 +1588,7 @@ mod tests {
         let counts = generate(&terrain, bounds, true, false, &collision, &mut mesh, None);
         assert_eq!(counts.dry_terrain, 0);
         assert!(counts.collision_floor > 0);
-        assert!(mesh.vertices.iter().all(|p| p[1] == 12.));
+        assert!(mesh.vertices.iter().all(|p| p[1] == 12.0));
     }
 
     #[test]
@@ -1593,33 +1597,33 @@ mod tests {
         let bounds = [0, 0, 1440, 48];
         let clip = bounds.map(f64::from);
         collision.insert(
-            [[48., 0., 0.], [48., 20., 0.], [48., 20., 48.]],
+            [[48.0, 0.0, 0.0], [48.0, 20.0, 0.0], [48.0, 20.0, 48.0]],
             clip,
             false,
         );
         collision.insert(
-            [[48., 0., 0.], [48., 20., 48.], [48., 0., 48.]],
+            [[48.0, 0.0, 0.0], [48.0, 20.0, 48.0], [48.0, 0.0, 48.0]],
             clip,
             false,
         );
         collision.insert(
-            [[128., 12., 8.], [128., 12., 36.], [152., 12., 8.]],
+            [[128.0, 12.0, 8.0], [128.0, 12.0, 36.0], [152.0, 12.0, 8.0]],
             clip,
             true,
         );
         collision.insert(
-            [[152., 12., 8.], [128., 12., 36.], [152., 12., 36.]],
+            [[152.0, 12.0, 8.0], [128.0, 12.0, 36.0], [152.0, 12.0, 36.0]],
             clip,
             true,
         );
         collision.prepare();
         let mut borders = Vec::new();
         for col in 0..3 {
-            let x = f64::from(col) * 480.;
+            let x = f64::from(col) * 480.0;
             let terrain = Terrain {
                 x,
-                z: 0.,
-                height: vec![0.; 65 * 65],
+                z: 0.0,
+                height: vec![0.0; 65 * 65],
                 water: Some(f64::NEG_INFINITY),
                 water_layers: Vec::new(),
             };
@@ -1636,12 +1640,12 @@ mod tests {
             let mut upper = None;
             for (face, root) in mesh.faces.iter().zip(roots) {
                 let tri = face.map(|i| mesh.vertices[i]);
-                assert!(tri.iter().all(|p| p[0] < 48.) || tri.iter().all(|p| p[0] > 48.));
+                assert!(tri.iter().all(|p| p[0] < 48.0) || tri.iter().all(|p| p[0] > 48.0));
                 if tri
                     .iter()
-                    .all(|p| (132. ..=144.).contains(&p[0]) && (12. ..=28.).contains(&p[2]))
+                    .all(|p| (132.0..=144.0).contains(&p[0]) && (12.0..=28.0).contains(&p[2]))
                 {
-                    if tri[0][1] == 0. {
+                    if tri[0][1] == 0.0 {
                         ground = Some(root);
                     } else {
                         upper = Some(root);

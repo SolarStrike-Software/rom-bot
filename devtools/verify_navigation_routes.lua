@@ -301,6 +301,56 @@ local arrived, failure = moveNavigationWaypoint(combatant, treeGoal, directory, 
 assert(not arrived and failure == WF_TARGET and combatant.calls == #treeRoute - 1)
 print("Combat approach takes the tree detour before stopping in range and abandons a lost target")
 
+-- The all-maps expansion used to put walkable ground through both wooden
+-- fences beside the road out of Logar. Check where each leg crosses the rail.
+do
+	local road = p(-180, 15, -6686)
+	local east, west = p(-90, 20.2, -6686), p(-272, 18.29, -6686)
+	local function checkFence(a, b, x, low, high)
+		local route = assert(atlas:route(a, b))
+		assert(distance(route[#route], b) < 1)
+		for _, step in ipairs(route) do
+			if (a.X < x) ~= (step.X < x) then
+				local z = a.Z + (step.Z - a.Z) * (x - a.X) / (step.X - a.X)
+				assert(z < low or z > high, "Route crosses a Logar fence at Z=" .. z)
+			end
+			a = step
+		end
+		return route
+	end
+	local detour = checkFence(road, east, -150, -6721, -6659)
+	checkFence(east, road, -150, -6721, -6659)
+	checkFence(road, west, -235, -6706, -6676)
+	checkFence(west, road, -235, -6706, -6676)
+	assert(#assert(atlas:route(road, {X=-180, Z=-6620})) == 1)
+
+	local fighter = p(road.X, road.Y, road.Z)
+	fighter.TargetPtr, east.Address, east.HP = 42, 42, 100
+	function fighter:updateXYZ() end
+	function fighter:updateTargetPtr() end
+	function east:updateXYZ() end
+	function east:updateHP() end
+	function east:isAlive() return true end
+	local legs = 0
+	function fighter:moveTo(step, ignoreTargets, _, range)
+		legs = legs + 1
+		assert(ignoreTargets and distance(step, detour[legs]) < 0.001)
+		assert(not range or legs == #detour)
+		self.X, self.Y, self.Z = step.X, step.Y, step.Z
+		return true, WF_NONE
+	end
+	function fighter:moveNavigationHandoff(landing, _, checkLeg)
+		assert(checkLeg(self))
+		self.X, self.Y, self.Z = landing.X, landing.Y, landing.Z
+		local clear, continued = checkLeg(self)
+		assert(clear and continued)
+		return true, WF_NONE
+	end
+	assert(moveNavigationWaypoint(fighter, east, directory, 45))
+	assert(legs >= #detour - 1 and fighter.X > -150)
+	print("Logar fence detours work in both directions, in combat and along the open road")
+end
+
 local previousStation = {X=0,Y=0,Z=0,waterfallSurface="waterfallApproach",waterfallWalking=true}
 local bendTarget = {X=2,Y=0,Z=0,waterfallSurface="waterfallApproach",waterfallWalking=true}
 local bendWalker = p(0, 0, -1)

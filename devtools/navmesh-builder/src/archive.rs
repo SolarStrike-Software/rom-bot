@@ -74,7 +74,7 @@ pub fn uint(b: &[u8], at: usize) -> Result<usize> {
 }
 
 pub fn floats<const N: usize>(b: &[u8], at: usize) -> Result<[f64; N]> {
-    let mut values = [0.; N];
+    let mut values = [0.0; N];
     for (i, value) in values.iter_mut().enumerate() {
         *value = f32::from_bits(u32_at(b, at + i * 4)?) as f64;
         if !value.is_finite() {
@@ -179,8 +179,8 @@ impl Terrain {
     pub fn water_over(&self, x: f64, z: f64, end_x: f64, end_z: f64) -> f64 {
         let mut height = f64::NEG_INFINITY;
         for layer in &self.water_layers {
-            let first = |p: f64| (p / layer.step + 1.).floor() as usize;
-            let last = |p: f64| ((p / layer.step + 1.).ceil() as usize).min(layer.side - 1);
+            let first = |p: f64| (p / layer.step + 1.0).floor() as usize;
+            let last = |p: f64| ((p / layer.step + 1.0).ceil() as usize).min(layer.side - 1);
             let mut highest = 0;
             for row in first(z - self.z)..=last(end_z - self.z) {
                 for col in first(x - self.x)..=last(end_x - self.x) {
@@ -203,20 +203,20 @@ mod tests {
             .map(|i| if i % 5 >= 3 { u16::MAX } else { 0 })
             .collect();
         let tile = Terrain {
-            x: 0.,
-            z: 0.,
+            x: 0.0,
+            z: 0.0,
             height: Vec::new(),
-            water: Some(0.),
+            water: Some(0.0),
             water_layers: vec![WaterGrid {
-                step: 240.,
+                step: 240.0,
                 side: 5,
-                base: -10.,
-                scale: 10. / f64::from(u16::MAX),
+                base: -10.0,
+                scale: 10.0 / f64::from(u16::MAX),
                 samples,
             }],
         };
-        assert_eq!(tile.water_over(40., 40., 44., 44.), -10.);
-        assert_eq!(tile.water_over(300., 40., 304., 44.), 0.);
+        assert_eq!(tile.water_over(40.0, 40.0, 44.0, 44.0), -10.0);
+        assert_eq!(tile.water_over(300.0, 40.0, 304.0, 44.0), 0.0);
     }
 }
 
@@ -268,8 +268,8 @@ impl<'a> World<'a> {
                 let tile = self.terrain(*key.ok_or("world archive has no terrain chunks")?)?;
                 extent[0] = extent[0].min(tile.x);
                 extent[1] = extent[1].min(tile.z);
-                extent[2] = extent[2].max(tile.x + 480.);
-                extent[3] = extent[3].max(tile.z + 480.);
+                extent[2] = extent[2].max(tile.x + 480.0);
+                extent[3] = extent[3].max(tile.z + 480.0);
             }
         }
         Ok(extent)
@@ -286,7 +286,7 @@ impl<'a> World<'a> {
             return Err("unsupported terrain header".into());
         }
         let [min_x, min_y, min_z, max_x, max_y, max_z, x, z] = floats(&data, 32)?;
-        if (min_x, min_z, max_x, max_z) != (x, z, x + 480., z + 480.) {
+        if (min_x, min_z, max_x, max_z) != (x, z, x + 480.0, z + 480.0) {
             return Err("invalid terrain bounds".into());
         }
         let mut height = Vec::with_capacity(4225);
@@ -324,15 +324,15 @@ impl<'a> World<'a> {
                 let [ox, oy, oz, step] = floats(&data, at + 117)?;
                 let [lo, hi] = floats(&data, at + 145)?;
                 let rows = uint(&data, at + 141)?;
-                if transform != [1., 1., 1., 0., 0., 0., 1., x, transform[8], z]
-                    || oy != 0.
+                if transform != [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, x, transform[8], z]
+                    || oy != 0.0
                     || u32_at(&data, at + 133)? != 1
                     || !(4..=131).contains(&rows)
                     || rows != uint(&data, at + 137)?
-                    || step <= 0.
+                    || step <= 0.0
                     || ox != -step
                     || oz != -step
-                    || (rows - 3) as f64 * step != 480.
+                    || (rows - 3) as f64 * step != 480.0
                     || lo > hi
                     || span(&data, at + 153, rows * rows * 2).is_err()
                 {

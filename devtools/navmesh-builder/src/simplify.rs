@@ -1,6 +1,6 @@
 use crate::mesh::{Face, Mesh};
 
-const STEP: f64 = 4.;
+const STEP: f64 = 4.0;
 const SIDE: usize = 121;
 const CLEARANCE: usize = 3; // Original cells kept around every edge or hole.
 const PATCH_SIZES: [usize; 4] = [32, 16, 8, 4]; // 128, 64, 32 and 16 world units.
@@ -12,10 +12,10 @@ pub fn open_ground(mesh: &Mesh, x: i32, z: i32) -> Option<Mesh> {
     let mut coordinates = Vec::with_capacity(mesh.vertices.len());
     for (i, &[px, _, pz]) in mesh.vertices.iter().enumerate() {
         let (col, row) = ((px - f64::from(x)) / STEP, (pz - f64::from(z)) / STEP);
-        if !(0. ..SIDE as f64).contains(&col)
-            || !(0. ..SIDE as f64).contains(&row)
-            || col.fract() != 0.
-            || row.fract() != 0.
+        if !(0.0..SIDE as f64).contains(&col)
+            || !(0.0..SIDE as f64).contains(&row)
+            || col.fract() != 0.0
+            || row.fract() != 0.0
         {
             return None;
         }
@@ -172,25 +172,25 @@ mod tests {
     #[test]
     fn large_flat_patches_keep_the_obstacle_margin_and_tile_seams() {
         let terrain = Terrain {
-            x: 0.,
-            z: 0.,
-            height: vec![0.; 65 * 65],
+            x: 0.0,
+            z: 0.0,
+            height: vec![0.0; 65 * 65],
             water: Some(f64::NEG_INFINITY),
             water_layers: Vec::new(),
         };
-        let mut original = mesh::terrain(&terrain, &[[0., 0., 0., 480., 0., 480.]], None);
+        let mut original = mesh::terrain(&terrain, &[[0.0, 0.0, 0.0, 480.0, 0.0, 480.0]], None);
         // Carve a rectangular obstacle wholly inside the flat ground.
         original.faces.retain(|face| {
             !face.iter().all(|&i| {
                 let [x, _, z] = original.vertices[i];
-                (200. ..=208.).contains(&x) && (200. ..=208.).contains(&z)
+                (200.0..=208.0).contains(&x) && (200.0..=208.0).contains(&z)
             })
         });
         let simplified = open_ground(&original, 0, 0).expect("flat terrain should simplify");
         assert!(simplified.faces.len() < original.faces.len() / 2);
         assert!(simplified.faces.iter().any(|face| {
             let x = face.map(|i| simplified.vertices[i][0]);
-            x[0].max(x[1]).max(x[2]) - x[0].min(x[1]).min(x[2]) > 32.
+            x[0].max(x[1]).max(x[2]) - x[0].min(x[1]).min(x[2]) > 32.0
         }));
 
         let obstacle_faces = |mesh: &Mesh| -> BTreeSet<_> {

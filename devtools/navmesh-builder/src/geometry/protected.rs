@@ -6,9 +6,9 @@ use crate::{
 };
 use std::collections::HashSet;
 
-const STEP: f64 = 4.;
+const STEP: f64 = 4.0;
 const SIDE: usize = 120;
-const APPROACH_MARGIN: f64 = 12.;
+const APPROACH_MARGIN: f64 = 12.0;
 
 // Keep these bounds in sync with the surveyed landings and station paths.
 const SURVEY_AREAS: &[[i32; 4]] = &[
@@ -53,7 +53,7 @@ impl FillMask {
         let mut locked = vec![false; SIDE * SIDE];
         for [x, z, ex, ez] in areas.iter().map(|area| area.map(f64::from)) {
             mask.lock(
-                [[x, 0., z], [ex, 0., z], [x, 0., ez]],
+                [[x, 0.0, z], [ex, 0.0, z], [x, 0.0, ez]],
                 APPROACH_MARGIN,
                 &mut locked,
             );
@@ -62,7 +62,7 @@ impl FillMask {
         for face in &corrected.faces {
             let tri = face.map(|i| corrected.vertices[i]);
             retained.insert(face_key(tri));
-            mask.lock(tri, 0., &mut locked);
+            mask.lock(tri, 0.0, &mut locked);
         }
         for face in &native.faces {
             let tri = face.map(|i| native.vertices[i]);
@@ -101,7 +101,7 @@ impl FillMask {
     }
 
     pub fn allows(&self, tri: Triangle) -> bool {
-        let [x, z] = self.cells(tri, 0.);
+        let [x, z] = self.cells(tri, 0.0);
         !x.is_empty()
             && !z.is_empty()
             && x.into_iter()
@@ -122,13 +122,13 @@ impl FillMask {
             let [a, b, c] = tri.map(|p| p[axis]);
             let low = ((a.min(b).min(c) - origin - pad + 1e-7) / STEP).floor();
             let high = ((a.max(b).max(c) - origin + pad - 1e-7) / STEP).ceil();
-            low.clamp(0., SIDE as f64) as usize..high.clamp(0., SIDE as f64) as usize
+            low.clamp(0.0, SIDE as f64) as usize..high.clamp(0.0, SIDE as f64) as usize
         })
     }
 }
 
 fn face_key(tri: [Point; 3]) -> [[i64; 3]; 3] {
-    let mut key = tri.map(|p| p.map(|v| (v * 100_000.).round_ties_even() as i64));
+    let mut key = tri.map(|p| p.map(|v| (v * 100_000.0).round_ties_even() as i64));
     key.sort_unstable();
     key
 }
@@ -138,7 +138,7 @@ mod tests {
     use super::*;
 
     fn face(x: f64, z: f64) -> Triangle {
-        [[x, 0., z], [x + 4., 0., z], [x, 0., z + 4.]]
+        [[x, 0.0, z], [x + 4.0, 0.0, z], [x, 0.0, z + 4.0]]
     }
 
     fn mesh(tris: impl IntoIterator<Item = Triangle>) -> Mesh {
@@ -155,17 +155,17 @@ mod tests {
     fn fill_preserves_survey_carves_and_enclosed_holes() {
         let surveyed = mesh((0..3).flat_map(|i| {
             (0..3).filter_map(move |j| {
-                (i != 1 || j != 1).then(|| face(40. + 4. * i as f64, 40. + 4. * j as f64))
+                (i != 1 || j != 1).then(|| face(40.0 + 4.0 * i as f64, 40.0 + 4.0 * j as f64))
             })
         }));
-        let original = mesh([face(80., 80.)]);
+        let original = mesh([face(80.0, 80.0)]);
         let mask = FillMask::new(0, 0, &surveyed, &original, &[[192, 192, 208, 220]]);
-        assert!(!mask.allows(face(180., 200.)));
-        assert!(mask.allows(face(176., 200.)));
-        assert!(!mask.allows(face(44., 44.)));
-        assert!(!mask.allows(face(76., 80.)));
-        assert!(!mask.allows(face(40., 40.)));
-        assert!(!mask.allows(face(40., 40.).map(|[x, _, z]| [x, 20., z])));
-        assert!(mask.allows(face(100., 100.)));
+        assert!(!mask.allows(face(180.0, 200.0)));
+        assert!(mask.allows(face(176.0, 200.0)));
+        assert!(!mask.allows(face(44.0, 44.0)));
+        assert!(!mask.allows(face(76.0, 80.0)));
+        assert!(!mask.allows(face(40.0, 40.0)));
+        assert!(!mask.allows(face(40.0, 40.0).map(|[x, _, z]| [x, 20.0, z])));
+        assert!(mask.allows(face(100.0, 100.0)));
     }
 }

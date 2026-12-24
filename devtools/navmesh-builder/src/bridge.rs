@@ -7,7 +7,10 @@ use crate::{
 use std::{collections::BTreeMap, fs, path::Path};
 
 const AREA: &str = "silverspring-north-drawbridge";
-const BANKS: [(Key, Point); 2] = [((103, 109), [10., 0., -52.]), ((103, 110), [4., 0., 50.])];
+const BANKS: [(Key, Point); 2] = [
+    ((103, 109), [10.0, 0.0, -52.0]),
+    ((103, 110), [4.0, 0.0, 50.0]),
+];
 const CONTACT_TOLERANCE: f64 = 0.02;
 
 pub struct Drawbridge {
@@ -24,7 +27,7 @@ impl Drawbridge {
             fdb,
             placements,
             "drawbridge",
-            [3500., 6650., 3700., 6860.],
+            [3500.0, 6650.0, 3700.0, 6860.0],
         )?;
         let roots = tiled::topology(&floor).0;
         Ok(Self {
@@ -138,18 +141,18 @@ fn lua_point([x, y, z]: Point) -> String {
 #[cfg(test)]
 #[test]
 fn deck_contact_requires_matching_height_on_the_same_component() {
-    let triangle = |x, y| [[x, y, 0.], [x + 1., y, 0.], [x, y, 1.]];
+    let triangle = |x, y| [[x, y, 0.0], [x + 1.0, y, 0.0], [x, y, 1.0]];
     let floor = Mesh {
-        vertices: [triangle(0., 1.), triangle(2., 1.)].concat(),
+        vertices: [triangle(0.0, 1.0), triangle(2.0, 1.0)].concat(),
         faces: vec![[0, 1, 2], [3, 4, 5]],
     };
     let mut bridge = Drawbridge {
         roots: tiled::topology(&floor).0,
         floor,
-        banks: [[0.25, 1., 0.25], [2.25, 1., 0.25]],
+        banks: [[0.25, 1.0, 0.25], [2.25, 1.0, 0.25]],
         contacts: Default::default(),
     };
-    for (bank, x, ground_y) in [(0, 0., 1.009), (1, 2., 1.021), (1, 2., 1.01)] {
+    for (bank, x, ground_y) in [(0, 0.0, 1.009), (1, 2.0, 1.021), (1, 2.0, 1.01)] {
         bridge.observe(
             BANKS[bank].0,
             &Mesh {

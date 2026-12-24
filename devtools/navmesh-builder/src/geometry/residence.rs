@@ -103,12 +103,12 @@ fn layouts(db: &Fdb) -> Result<Vec<Layout>> {
 fn floor(triangles: Vec<Triangle>, bounds: [f64; 4]) -> Result<Mesh> {
     let mut scene = Collision::default();
     let mut cells = BTreeSet::new();
-    const STEP: f64 = 2.;
+    const STEP: f64 = 2.0;
     for tri in triangles {
         if tri
             .iter()
             .flatten()
-            .any(|v| !v.is_finite() || v.abs() > 2048.)
+            .any(|v| !v.is_finite() || v.abs() > 2048.0)
         {
             return Err("invalid house model extent".into());
         }
@@ -148,7 +148,7 @@ fn floor(triangles: Vec<Triangle>, bounds: [f64; 4]) -> Result<Mesh> {
                     continue;
                 }
                 let midpoint = |a: Point, b: Point| std::array::from_fn(|k| (a[k] + b[k]) * 0.5);
-                let center = std::array::from_fn(|k| (tri[0][k] + tri[1][k] + tri[2][k]) / 3.);
+                let center = std::array::from_fn(|k| (tri[0][k] + tri[1][k] + tri[2][k]) / 3.0);
                 if supports(&scene, center)
                     && (0..3).all(|k| supports(&scene, midpoint(tri[k], tri[(k + 1) % 3])))
                     && scene.clear_square(x, z, STEP, tri)
@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn empty_instance_does_not_create_ground() {
-        assert!(floor(vec![], [-100., -100., 100., 100.])
+        assert!(floor(vec![], [-100.0, -100.0, 100.0, 100.0])
             .unwrap()
             .faces
             .is_empty());
@@ -222,20 +222,20 @@ mod tests {
     #[test]
     fn partition_blocks_only_the_lower_storey() {
         let mut building = Vec::new();
-        for y in [0., 16.] {
-            building.push([[0., y, 0.], [0., y, 20.], [20., y, 0.]]);
-            building.push([[20., y, 0.], [0., y, 20.], [20., y, 20.]]);
+        for y in [0.0, 16.0] {
+            building.push([[0.0, y, 0.0], [0.0, y, 20.0], [20.0, y, 0.0]]);
+            building.push([[20.0, y, 0.0], [0.0, y, 20.0], [20.0, y, 20.0]]);
         }
-        building.push([[10., 0., 0.], [10., 12., 0.], [10., 12., 20.]]);
-        building.push([[10., 0., 0.], [10., 12., 20.], [10., 0., 20.]]);
-        let mesh = floor(building, [0., 0., 20., 20.]).unwrap();
+        building.push([[10.0, 0.0, 0.0], [10.0, 12.0, 0.0], [10.0, 12.0, 20.0]]);
+        building.push([[10.0, 0.0, 0.0], [10.0, 12.0, 20.0], [10.0, 0.0, 20.0]]);
+        let mesh = floor(building, [0.0, 0.0, 20.0, 20.0]).unwrap();
         let mut lower = 0;
         let mut upper = 0;
         for f in mesh.faces {
             let tri = f.map(|i| mesh.vertices[i]);
             assert!(tri.iter().all(|p| p[1] == tri[0][1]));
-            if tri[0][1] == 0. {
-                assert!(tri.iter().all(|p| p[0] <= 8.) || tri.iter().all(|p| p[0] >= 12.));
+            if tri[0][1] == 0.0 {
+                assert!(tri.iter().all(|p| p[0] <= 8.0) || tri.iter().all(|p| p[0] >= 12.0));
                 lower += 1;
             } else {
                 upper += 1;

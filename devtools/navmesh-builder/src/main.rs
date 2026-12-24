@@ -66,7 +66,7 @@ fn bake(
         "act_varanas",
         "varanas",
         true,
-        [-300., -5880., 10185., 1980.],
+        [-300.0, -5880.0, 10185.0, 1980.0],
     )?;
     let bridge = models::scenery(
         &fdb,
@@ -74,7 +74,7 @@ fn bake(
         "bridge_wood",
         "bridge_wood",
         false,
-        [650., -500., 1250., 850.],
+        [650.0, -500.0, 1250.0, 850.0],
     )?;
     let city = Surface::new(buildings.into_iter().chain(bridge));
     let source = geometry_map.map(all_maps::geometry_source).transpose()?;

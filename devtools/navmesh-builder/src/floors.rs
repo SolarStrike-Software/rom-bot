@@ -54,8 +54,8 @@ pub fn build(output: &Path, world: &World, fdb: &Fdb, maps: [(&World, &[u8]); 2]
     }
     let areas = output.join("world/areas");
     for (side, bounds) in [
-        ("east", [4250., 44., -420., 4980., 64., 490.]),
-        ("west", [2770., 41., -1180., 4310., 63., -550.]),
+        ("east", [4250.0, 44.0, -420.0, 4980.0, 64.0, 490.0]),
+        ("west", [2770.0, 41.0, -1180.0, 4310.0, 63.0, -550.0]),
     ] {
         let mesh = streets(world, bounds)?;
         if mesh.faces.len() != if side == "east" { 25552 } else { 45920 } {
@@ -75,7 +75,7 @@ fn dry(world: &World, fdb: &Fdb, props: &[(Vec<u8>, Transform)]) -> Result<Build
         f64::NEG_INFINITY,
         f64::NEG_INFINITY,
     );
-    let bin = |v: f64| (v / 32.).floor() as i32;
+    let bin = |v: f64| (v / 32.0).floor() as i32;
     for (name, placement) in props {
         let (x, z) = (placement[7], placement[9]);
         xmin = xmin.min(x);
@@ -97,7 +97,7 @@ fn dry(world: &World, fdb: &Fdb, props: &[(Vec<u8>, Transform)]) -> Result<Build
             ];
             for p in tri.map(|p| models::transform(p, *placement)) {
                 for k in 0..3 {
-                    let pad = if k == 1 { 0. } else { 1. };
+                    let pad = if k == 1 { 0.0 } else { 1.0 };
                     bounds[k] = bounds[k].min(p[k] - pad);
                     bounds[k + 3] = bounds[k + 3].max(p[k] + pad);
                 }
@@ -132,7 +132,7 @@ fn dry(world: &World, fdb: &Fdb, props: &[(Vec<u8>, Transform)]) -> Result<Build
                             && x <= d
                             && c <= z + 7.5
                             && z <= f
-                            && b <= hi + 8.
+                            && b <= hi + 8.0
                             && e >= lo + 0.25
                     })
                 }) {
@@ -161,11 +161,11 @@ fn join_ranch(out: &mut Builder) -> Result<()> {
         let mut nums = line.split_whitespace().map(|v| v.parse::<f64>().unwrap());
         path.push(std::array::from_fn(|_| nums.next().unwrap()));
     }
-    let bank = [4147.5, 4140.].map(|x| {
+    let bank = [4147.5, 4140.0].map(|x| {
         out.mesh
             .vertices
             .iter()
-            .position(|p| p[0] == x && p[2] == 3360. && p[1].abs() < 0.1)
+            .position(|p| p[0] == x && p[2] == 3360.0 && p[1].abs() < 0.1)
     });
     let [Some(left), Some(right)] = bank else {
         return Err("missing Ranch landing".into());
@@ -178,7 +178,7 @@ fn join_ranch(out: &mut Builder) -> Result<()> {
     {
         return Err("disconnected Ranch landing".into());
     }
-    path.push([4143.75, out.mesh.vertices[left][1], 3360.]);
+    path.push([4143.75, out.mesh.vertices[left][1], 3360.0]);
     let mut prev: Option<[usize; 2]> = None;
     for i in 0..path.len() {
         let pair = if i + 1 == path.len() {
@@ -198,8 +198,8 @@ fn join_ranch(out: &mut Builder) -> Result<()> {
 fn streets(world: &World, [west, low, south, east, high, north]: [f64; 6]) -> Result<Mesh> {
     let mut cells = BTreeSet::new();
     let mut corners: BTreeMap<_, BTreeSet<i64>> = BTreeMap::new();
-    let first = |x: f64| ((x - 0.02) / 5.).ceil() as i32;
-    let last = |x: f64| ((x + 0.02) / 5.).floor() as i32;
+    let first = |x: f64| ((x - 0.02) / 5.0).ceil() as i32;
+    let last = |x: f64| ((x + 0.02) / 5.0).floor() as i32;
     let quad = |x: i32, z: i32| [(x, z), (x + 1, z), (x, z + 1), (x + 1, z + 1)];
     for key in world.keys() {
         let (x, z) = crate::tiled::origin(key);
@@ -207,11 +207,11 @@ fn streets(world: &World, [west, low, south, east, high, north]: [f64; 6]) -> Re
             continue;
         }
         for [a, b, c, d, e, f] in world.nodes(key)?.unwrap_or_default() {
-            let y = (b + e) / 2.;
+            let y = (b + e) / 2.0;
             if y < low || y > high {
                 continue;
             }
-            let h = (y * 10000.).round_ties_even() as i64;
+            let h = (y * 10000.0).round_ties_even() as i64;
             for i in first(a.max(west))..last(d.min(east)) {
                 for j in first(c.max(south))..last(f.min(north)) {
                     cells.insert((i, j, h));
@@ -229,7 +229,7 @@ fn streets(world: &World, [west, low, south, east, high, north]: [f64; 6]) -> Re
         for y in values.into_iter().chain([i64::MAX]) {
             if !group.is_empty() && y - group[0] > 16000 {
                 let avg =
-                    group.iter().map(|&v| v as f64 / 10000.).sum::<f64>() / group.len() as f64;
+                    group.iter().map(|&v| v as f64 / 10000.0).sum::<f64>() / group.len() as f64;
                 let h = format!("{avg:.4}").parse::<f64>()?;
                 for old in group.drain(..) {
                     heights.insert((p, old), h);
@@ -244,7 +244,7 @@ fn streets(world: &World, [west, low, south, east, high, north]: [f64; 6]) -> Re
         let points = quad(x, z).map(|p| [(5 * p.0) as f64, heights[&(p, y)], (5 * p.1) as f64]);
         if points
             .iter()
-            .any(|p| points.iter().any(|q| (p[1] - q[1]).abs() > 3.))
+            .any(|p| points.iter().any(|q| (p[1] - q[1]).abs() > 3.0))
         {
             continue;
         }
@@ -255,15 +255,15 @@ fn streets(world: &World, [west, low, south, east, high, north]: [f64; 6]) -> Re
 }
 fn shed() -> Mesh {
     // Surveyed local floor, with two ground-level crates and a sloping threshold.
-    let yaw = 2. * 0.737f64.atan2(0.676);
+    let yaw = 2.0 * 0.737f64.atan2(0.676);
     let (s, c) = yaw.sin_cos();
     let crates = [
         (450.225, -8189.692, 0.245f64, 0.970),
-        (463.373, -8184.373, -0.012, 1.),
+        (463.373, -8184.373, -0.012, 1.0),
     ]
     .map(|(x, z, q, w)| {
         let (a, b) = (x - 457.606, z + 8176.389);
-        let (u, v) = (2. * q.atan2(w) - yaw).sin_cos();
+        let (u, v) = (2.0 * q.atan2(w) - yaw).sin_cos();
         [[-4.68, -4.68], [4.68, -4.68], [4.68, 4.68], [-4.68, 4.68]]
             .map(|[i, j]| [c * a - s * b + v * i + u * j, s * a + c * b - u * i + v * j])
     });
@@ -273,21 +273,21 @@ fn shed() -> Mesh {
             if !(i >= -36 && j < 28 || i < -28 && j >= 24) {
                 continue;
             }
-            let (x, z) = (i as f64 / 2., j as f64 / 2.);
+            let (x, z) = (i as f64 / 2.0, j as f64 / 2.0);
             let ring = [[x, z], [x + 0.5, z], [x + 0.5, z + 0.5], [x, z + 0.5]];
-            if crates.iter().any(|r| overlaps(&ring, r, 0.)) {
+            if crates.iter().any(|r| overlaps(&ring, r, 0.0)) {
                 continue;
             }
             out.quad([0, 1, 3, 2].map(|k| {
                 let [x, z] = ring[k];
-                let y = if z <= 14. {
+                let y = if z <= 14.0 {
                     1.7
                 } else if z <= 16.5 {
-                    1.7 - 0.79 * (z - 14.) / 2.5
+                    1.7 - 0.79 * (z - 14.0) / 2.5
                 } else if z <= 24.5 {
-                    0.91 - 1.27 * (z - 16.5) / 8.
+                    0.91 - 1.27 * (z - 16.5) / 8.0
                 } else {
-                    -0.36 - 0.25 * (z - 24.5) / 10.
+                    -0.36 - 0.25 * (z - 24.5) / 10.0
                 };
                 [
                     457.606 + c * x + s * z,

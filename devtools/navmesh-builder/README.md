@@ -97,6 +97,8 @@ Run `lua devtools/navmesh-builder/verify_ravenfell.lua navmesh/with-ravenfell` f
 
 ## All Steam maps
 
+Builder 0.10.1 fixes routes through wooden fences outside Logar. When adding terrain in the Howling Mountains, the builder checks the fence models from the game installation, including rails that have no separate collision record. If you generated all maps with an older builder, rename the existing output folder for rollback, rebuild all maps and restart RoMBot. Regional builds already account for these fences.
+
 The original `--all-maps` flag remains available. The following command is equivalent to the default build.
 
 ```powershell

@@ -57,14 +57,14 @@ pub fn border_from(
     roots: &[usize],
     edges: &OpenEdges,
 ) -> Border {
-    scaled_border(mesh, (x, z), roots, edges, 1.)
+    scaled_border(mesh, (x, z), roots, edges, 1.0)
 }
 
 // The surveyed region contains half-unit edge spans. Keep both endpoints
 // distinct when matching them in the integer edge index.
 pub fn regional_border(mesh: &mesh::Mesh, origin: (i32, i32)) -> Border {
     let (roots, edges) = topology(mesh);
-    scaled_border(mesh, origin, &roots, &edges, 2.)
+    scaled_border(mesh, origin, &roots, &edges, 2.0)
 }
 
 fn scaled_border(
@@ -573,14 +573,14 @@ pub fn recovered_seam_row(a: Key, b: Key, candidate: &SeamCandidate) -> String {
 #[cfg(test)]
 #[test]
 fn nearby_edge_preserves_partial_span_and_interpolated_heights() {
-    let a = Border::from([([0, 480, 0, 4], vec![(1, [10., 12.])])]);
-    let b = Border::from([([0, 480, 2, 4], vec![(2, [11.1, 12.1]), (3, [13., 14.])])]);
+    let a = Border::from([([0, 480, 0, 4], vec![(1, [10.0, 12.0])])]);
+    let b = Border::from([([0, 480, 2, 4], vec![(2, [11.1, 12.1]), (3, [13.0, 14.0])])]);
     assert!(matching_edges(&a, &b).is_empty());
     let matches = nearby_edges(&a, &b);
     assert_eq!(matches.len(), 1);
     assert_eq!(matches[0].roots, (1, 2));
     assert_eq!(matches[0].span, [0, 480, 2, 4]);
-    assert_eq!(matches[0].heights, [[11., 12.], [11.1, 12.1]]);
+    assert_eq!(matches[0].heights, [[11.0, 12.0], [11.1, 12.1]]);
 }
 
 pub fn seam_row(a: Key, b: Key, ra: usize, rb: usize, [axis, line, start, end]: Edge) -> String {
@@ -625,9 +625,9 @@ pub fn name((x, z): Key) -> String {
 #[test]
 fn regional_edges_preserve_half_unit_clearance() {
     let tile = mesh::Mesh {
-        vertices: vec![[0., 1., -3.5], [1., 1., -3.5], [0., 1., -3.]],
+        vertices: vec![[0.0, 1.0, -3.5], [1.0, 1.0, -3.5], [0.0, 1.0, -3.0]],
         faces: vec![[0, 1, 2]],
     };
     let border = regional_border(&tile, (0, -480));
-    assert_eq!(border[&[0, 0, -7, -6]], vec![(0, [1., 1.])]);
+    assert_eq!(border[&[0, 0, -7, -6]], vec![(0, [1.0, 1.0])]);
 }

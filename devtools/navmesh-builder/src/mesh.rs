@@ -21,15 +21,15 @@ pub fn height_at(terrain: &Terrain, x: f64, z: f64) -> f64 {
     let (u, v) = (col - a as f64, row - b as f64);
     let i = 65 * b + a;
     let h = &terrain.height;
-    if u + v <= 1. {
-        (1. - u - v) * h[i] + u * h[i + 1] + v * h[i + 65]
+    if u + v <= 1.0 {
+        (1.0 - u - v) * h[i] + u * h[i + 1] + v * h[i + 65]
     } else {
-        (u + v - 1.) * h[i + 66] + (1. - v) * h[i + 1] + (1. - u) * h[i + 65]
+        (u + v - 1.0) * h[i + 66] + (1.0 - v) * h[i + 1] + (1.0 - u) * h[i + 65]
     }
 }
 
 pub fn rounded(y: f64) -> f64 {
-    (y * 100000.).round_ties_even() / 100000.
+    (y * 100000.0).round_ties_even() / 100000.0
 }
 
 pub fn terrain(terrain: &Terrain, nodes: &[Bounds], structures: Option<&Surface>) -> Mesh {
@@ -68,8 +68,8 @@ fn sample(
     let mut surfaces = Vec::with_capacity(SIDE * SIDE);
     for i in 0..SIDE {
         for j in 0..SIDE {
-            let x = terrain.x + 4. * i as f64;
-            let z = terrain.z + 4. * j as f64;
+            let x = terrain.x + 4.0 * i as f64;
+            let z = terrain.z + 4.0 * j as f64;
             let ground = height_at(terrain, x, z);
             let mut points = Vec::new();
             if ground > water + 0.25 {
@@ -82,10 +82,10 @@ fn sample(
         }
     }
     let mut cells: Vec<BTreeSet<[i64; 4]>> = vec![BTreeSet::new(); SIDE * SIDE];
-    let first = |local: f64| (((local - 0.02) / 4.).ceil() as usize).min(SIDE - 1);
-    let last = |local: f64| (((local + 0.02) / 4.).floor() as usize).min(SIDE - 1);
+    let first = |local: f64| (((local - 0.02) / 4.0).ceil() as usize).min(SIDE - 1);
+    let last = |local: f64| (((local + 0.02) / 4.0).floor() as usize).min(SIDE - 1);
     for &[x0, y0, z0, x1, y1, z1] in nodes {
-        let center = (y0 + y1) / 2.;
+        let center = (y0 + y1) / 2.0;
         for i in first(x0 - terrain.x)..last(x1 - terrain.x) {
             for j in first(z0 - terrain.z)..last(z1 - terrain.z) {
                 let at = i * SIDE + j;
@@ -93,18 +93,18 @@ fn sample(
                     continue;
                 }
                 let choose = |index: usize| {
-                    let mut best: f64 = 0.;
+                    let mut best: f64 = 0.0;
                     let mut distance = f64::INFINITY;
                     for &y in &surfaces[index] {
                         let delta = (y - center).abs();
-                        if y >= y0 - 1. && y <= y1 + 1. && delta < distance {
+                        if y >= y0 - 1.0 && y <= y1 + 1.0 && delta < distance {
                             best = y;
                             distance = delta;
                         }
                     }
                     distance
                         .is_finite()
-                        .then_some((best * 100000.).round_ties_even() as i64)
+                        .then_some((best * 100000.0).round_ties_even() as i64)
                 };
                 if let (Some(a), Some(b), Some(c), Some(d)) = (
                     choose(at),
@@ -125,7 +125,7 @@ fn sample(
                 let mut vertex = |x: usize, z: usize, y: i64| {
                     *indices.entry((x, z, y)).or_insert_with(|| {
                         mesh.vertices.push([
-                            terrain.x + 4. * x as f64,
+                            terrain.x + 4.0 * x as f64,
                             if mountain {
                                 // The survey and exterior-fill mask were calibrated
                                 // with twelve significant digits. At half-way values
@@ -134,18 +134,18 @@ fn sample(
                                     .parse()
                                     .unwrap()
                             } else {
-                                y as f64 / 100000.
+                                y as f64 / 100000.0
                             },
-                            terrain.z + 4. * z as f64,
+                            terrain.z + 4.0 * z as f64,
                         ]);
                         mesh.vertices.len() - 1
                     })
                 };
-                if mountain || ((b - a) as f64).hypot((c - a) as f64) <= 260000. {
+                if mountain || ((b - a) as f64).hypot((c - a) as f64) <= 260000.0 {
                     let tri = [vertex(i, j, a), vertex(i + 1, j, b), vertex(i, j + 1, c)];
                     mesh.faces.push(tri);
                 }
-                if mountain || ((d - c) as f64).hypot((d - b) as f64) <= 260000. {
+                if mountain || ((d - c) as f64).hypot((d - b) as f64) <= 260000.0 {
                     let tri = [
                         vertex(i + 1, j, b),
                         vertex(i + 1, j + 1, d),

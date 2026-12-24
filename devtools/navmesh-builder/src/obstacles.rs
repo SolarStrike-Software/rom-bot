@@ -7,6 +7,9 @@ use crate::{
 };
 use std::collections::{HashMap, HashSet};
 type Xz = [f64; 2];
+// Terrain expansion must leave room for the actor at either end of a rail.
+// Keep the original mesh and its surveyed passages at their existing precision.
+const FENCE_CLEARANCE: f64 = 3.0;
 fn xz([x, _, z]: Point) -> Xz {
     [x, z]
 }
@@ -23,7 +26,8 @@ fn hull(mut p: Vec<Xz>) -> Vec<Xz> {
     for _ in 0..2 {
         let start = out.len();
         for &q in &p {
-            while out.len() >= start + 2 && cross(out[out.len() - 2], out[out.len() - 1], q) <= 0. {
+            while out.len() >= start + 2 && cross(out[out.len() - 2], out[out.len() - 1], q) <= 0.0
+            {
                 out.pop();
             }
             out.push(q);
@@ -79,24 +83,27 @@ impl Block {
         }
     }
     fn hits(&self, t: Triangle) -> bool {
+        self.hits_with_padding(t, 0.0)
+    }
+    fn hits_with_padding(&self, t: Triangle, pad: f64) -> bool {
         let [l, b, r, u] = self.bounds;
-        !t.iter().all(|p| p[0] < l)
-            && !t.iter().all(|p| p[0] > r)
-            && !t.iter().all(|p| p[2] < b)
-            && !t.iter().all(|p| p[2] > u)
+        !t.iter().all(|p| p[0] < l - pad)
+            && !t.iter().all(|p| p[0] > r + pad)
+            && !t.iter().all(|p| p[2] < b - pad)
+            && !t.iter().all(|p| p[2] > u + pad)
             && !t.iter().all(|p| p[1] < self.low)
             && !t.iter().all(|p| p[1] > self.high)
-            && overlaps(&self.shape, &t.map(xz), self.margin)
+            && overlaps(&self.shape, &t.map(xz), self.margin + pad)
     }
 }
 fn clip(t: Triangle, terrain: &Terrain, low: f64, high: f64) -> Vec<Xz> {
     let mut p = t
         .map(|[x, y, z]| [x, y - mesh::height_at(terrain, x, z), z])
         .to_vec();
-    for (level, sign) in [(low, 1.), (high, -1.)] {
+    for (level, sign) in [(low, 1.0), (high, -1.0)] {
         let mut next = Vec::new();
         for (a, b) in sides(&p) {
-            let inside = |q: Point| (q[1] - level) * sign >= 0.;
+            let inside = |q: Point| (q[1] - level) * sign >= 0.0;
             if inside(a) {
                 next.push(a);
             }
@@ -139,8 +146,8 @@ impl Obstacles {
             let placement = *placement;
             let name = String::from_utf8_lossy(asset);
             let (x, z) = (placement[7], placement[9]);
-            let near = |a: f64, b: f64| (x - a).hypot(z - b) < 3.;
-            let wall = name.ends_with(r"\wall_stone.ros") && near(-1750., -5678.);
+            let near = |a: f64, b: f64| (x - a).hypot(z - b) < 3.0;
+            let wall = name.ends_with(r"\wall_stone.ros") && near(-1750.0, -5678.0);
             let rail = name.ends_with(r"\fence05.ros") && near(-501.66, -1469.45);
             if wall || rail {
                 let key = if wall { (92, 84) } else { (94, 92) };
@@ -150,10 +157,10 @@ impl Obstacles {
                         tri.map(|p| models::transform(p, placement)),
                         &terrain,
                         0.2,
-                        8.,
+                        8.0,
                     );
                     if shape.len() >= 2 {
-                        out.block(key, shape, 2.);
+                        out.block(key, shape, 2.0);
                     }
                 }
             }
@@ -162,8 +169,8 @@ impl Obstacles {
             if !vase
                 && !crate_box
                 && (!name.contains("fence")
-                    || !(-7500.0..6000.).contains(&x)
-                    || !(-11900.0..-1620.).contains(&z))
+                    || !(-7500.0..6000.0).contains(&x)
+                    || !(-11900.0..-1620.0).contains(&z))
             {
                 continue;
             }
@@ -175,10 +182,10 @@ impl Obstacles {
                     parts.iter().flatten().flatten().copied().map(xz).collect(),
                 ));
                 for &tri in parts.iter().flatten() {
-                    let poly = clip(tri, &gate, 0.15, 2.);
+                    let poly = clip(tri, &gate, 0.15, 2.0);
                     if poly.len() >= 2 {
                         out.gate
-                            .push(Block::new(poly, f64::NEG_INFINITY, f64::INFINITY, 0.));
+                            .push(Block::new(poly, f64::NEG_INFINITY, f64::INFINITY, 0.0));
                     }
                 }
             }
@@ -194,18 +201,19 @@ impl Obstacles {
                         return;
                     }
                     if vase {
-                        out.vase.push(Block::new(shape, lo - 2., hi, 0.));
+                        out.vase.push(Block::new(shape, lo - 2.0, hi, 0.0));
                         return;
                     }
-                    let [a, b, c, d] = Block::new(shape.clone(), lo - 2., hi, 0.).bounds;
-                    let tile = |u: f64| ((u / 480.).floor() + 96.) as u16;
+                    let [a, b, c, d] =
+                        Block::new(shape.clone(), lo - 2.0, hi, FENCE_CLEARANCE).bounds;
+                    let tile = |u: f64| ((u / 480.0).floor() + 96.0) as u16;
                     for i in tile(a)..=tile(c) {
                         for j in tile(b)..=tile(d) {
                             out.fences.entry((i, j)).or_default().push(Block::new(
                                 shape.clone(),
-                                lo - 2.,
+                                lo - 2.0,
                                 hi,
-                                0.,
+                                0.0,
                             ));
                         }
                     }
@@ -225,22 +233,22 @@ impl Obstacles {
         out.block(
             (94, 92),
             vec![
-                [-513., -1472.],
-                [-488., -1472.],
-                [-488., -1452.],
-                [-513., -1452.],
+                [-513.0, -1472.0],
+                [-488.0, -1472.0],
+                [-488.0, -1452.0],
+                [-513.0, -1452.0],
             ],
-            2.,
+            2.0,
         );
         out.block(
             (95, 83),
             vec![
-                [-355., -5958.],
-                [-305., -5946.],
-                [-307., -5940.],
-                [-357., -5952.],
+                [-355.0, -5958.0],
+                [-305.0, -5946.0],
+                [-307.0, -5940.0],
+                [-357.0, -5952.0],
             ],
-            1.,
+            1.0,
         );
         out.block(
             (96, 82),
@@ -258,9 +266,17 @@ impl Obstacles {
                 [194.72, -6544.9],
                 [179.78, -6552.99],
             ],
-            1.,
+            1.0,
         );
         Ok(out)
+    }
+    pub fn fence_guard(&self, key: Key) -> impl Fn(Triangle) -> bool + '_ {
+        let fences = self.fences.get(&key).map_or(&[][..], Vec::as_slice);
+        move |tri| {
+            !fences
+                .iter()
+                .any(|f| f.hits_with_padding(tri, FENCE_CLEARANCE))
+        }
     }
     fn block(&mut self, key: Key, shape: Vec<Xz>, margin: f64) {
         self.solid.entry(key).or_default().push(Block::new(
@@ -287,13 +303,13 @@ impl Obstacles {
         }
         if key == (94, 91) {
             let mut w = Weld::new(m);
-            for x in [-688., -684.] {
-                w.cell(terrain, x, -2120., 4.);
+            for x in [-688.0, -684.0] {
+                w.cell(terrain, x, -2120.0, 4.0);
             }
         }
         if key == (94, 83) {
             for p in &mut m.vertices {
-                if p[0] == -640. && p[2] == -5776. {
+                if p[0] == -640.0 && p[2] == -5776.0 {
                     p[1] = 27.45;
                 }
             }
@@ -319,9 +335,9 @@ impl Obstacles {
                     .any(|&[x, y, z]| y <= 188.5 && self.pool.contains(&(x as i32, z as i32))),
                 (95, 85) | (96, 84) => {
                     let [x0, z0, x1, z1] = if key == (95, 85) {
-                        [-204., -5240., -126., -5192.]
+                        [-204.0, -5240.0, -126.0, -5192.0]
                     } else {
-                        [112., -5720., 224., -5632.]
+                        [112.0, -5720.0, 224.0, -5632.0]
                     };
                     t.iter().all(|p| p[0] <= x0)
                         || t.iter().all(|p| p[0] >= x1)
@@ -329,7 +345,7 @@ impl Obstacles {
                         || t.iter().all(|p| p[2] >= z1)
                         || models::walkable([t[0], t[2], t[1]], 0.85)
                 }
-                (94, 83) => !(x > -912. && x < -888. && z > -6112. && z < -6080.),
+                (94, 83) => !(x > -912.0 && x < -888.0 && z > -6112.0 && z < -6080.0),
                 (103, 94) => {
                     !t.iter().all(|p| (p[1] - 53.3874).abs() < 0.05)
                         || !self.road.iter().any(|[a, b]| (x - a).hypot(z - b) <= 4.25)
@@ -372,7 +388,7 @@ fn basin(world: &World) -> Result<HashSet<(i32, i32)>> {
     Ok(wet)
 }
 fn center(t: Triangle) -> Point {
-    std::array::from_fn(|i| (t[0][i] + t[1][i] + t[2][i]) / 3.)
+    std::array::from_fn(|i| (t[0][i] + t[1][i] + t[2][i]) / 3.0)
 }
 fn edge(a: usize, b: usize) -> (usize, usize) {
     (a.min(b), a.max(b))
@@ -398,8 +414,9 @@ fn refine(m: &mut Mesh, blocks: &[Block]) {
                 if pending.contains_key(&i) {
                     for (a, b) in sides(f) {
                         mid.entry(edge(a, b)).or_insert_with(|| {
-                            let p =
-                                std::array::from_fn(|k| (m.vertices[a][k] + m.vertices[b][k]) / 2.);
+                            let p = std::array::from_fn(|k| {
+                                (m.vertices[a][k] + m.vertices[b][k]) / 2.0
+                            });
                             m.vertices.push(p);
                             m.vertices.len() - 1
                         });
@@ -481,11 +498,11 @@ impl<'a> Weld<'a> {
         self.mesh.faces.extend([[a, b, e], [b, c, e]]);
     }
     fn retain(&mut self, t: &Terrain, tri: [Xz; 3], blocks: &[&Block], depth: u8) {
-        if !blocks.iter().any(|b| overlaps(&tri, &b.shape, 0.)) {
+        if !blocks.iter().any(|b| overlaps(&tri, &b.shape, 0.0)) {
             let ids = tri.map(|p| self.ground(t, p));
             self.mesh.faces.push(ids);
         } else if depth > 0 {
-            let c = std::array::from_fn(|i| (tri[0][i] + tri[1][i] + tri[2][i]) / 3.);
+            let c = std::array::from_fn(|i| (tri[0][i] + tri[1][i] + tri[2][i]) / 3.0);
             for (a, b) in sides(&tri) {
                 self.retain(t, [a, b, c], blocks, depth - 1);
             }
@@ -498,15 +515,15 @@ fn square(x: f64, z: f64, d: f64) -> [Xz; 4] {
 fn distance([x, z]: Xz, [a, b]: Xz, [u, v]: Xz) -> f64 {
     let (dx, dz) = (u - a, v - b);
     let n = dx * dx + dz * dz;
-    let q = if n == 0. {
-        0.
+    let q = if n == 0.0 {
+        0.0
     } else {
-        (((x - a) * dx + (z - b) * dz) / n).clamp(0., 1.)
+        (((x - a) * dx + (z - b) * dz) / n).clamp(0.0, 1.0)
     };
     (x - a - q * dx).hypot(z - b - q * dz)
 }
 fn cell([x, z]: Xz) -> (i32, i32) {
-    ((x / 4.).floor() as i32 * 4, (z / 4.).floor() as i32 * 4)
+    ((x / 4.0).floor() as i32 * 4, (z / 4.0).floor() as i32 * 4)
 }
 impl Obstacles {
     fn patch(&self, t: &Terrain, m: &mut Mesh) {
@@ -514,7 +531,7 @@ impl Obstacles {
         let mut new = std::collections::BTreeSet::new();
         for pair in trace_tree.windows(2) {
             let ([a, b], [u, v]) = (pair[0], pair[1]);
-            let n = ((u - a).hypot(v - b) * 10.).ceil().max(1.) as i32;
+            let n = ((u - a).hypot(v - b) * 10.0).ceil().max(1.0) as i32;
             for i in 0..=n {
                 new.insert(cell([
                     a + (u - a) * i as f64 / n as f64,
@@ -526,7 +543,7 @@ impl Obstacles {
         let mut w = Weld::new(m);
         w.ids.retain(|&[x, z], _| {
             let (x, z) = (f64::from_bits(x), f64::from_bits(z));
-            !(x > -356. && x < -264. && z > -6448. && z < -6332.)
+            !(x > -356.0 && x < -264.0 && z > -6448.0 && z < -6332.0)
         });
         let gate = |(x, z): (i32, i32)| (-356..-264).contains(&x) && (-6448..-6332).contains(&z);
         for &f in &w.mesh.faces {
@@ -540,7 +557,7 @@ impl Obstacles {
                 interior.entry(key).or_default().push(tri);
                 continue;
             }
-            if !(-366.0..-50.).contains(&mid[0]) || !(-6632.0..-6320.).contains(&mid[2]) {
+            if !(-366.0..-50.0).contains(&mid[0]) || !(-6632.0..-6320.0).contains(&mid[2]) {
                 w.mesh.faces.push(f);
                 continue;
             }
@@ -555,7 +572,7 @@ impl Obstacles {
                 if !gate(other) && !new.contains(&other) {
                     continue;
                 }
-                let count = ((a[0] - b[0]).hypot(a[2] - b[2]) * 2.).round() as i32;
+                let count = ((a[0] - b[0]).hypot(a[2] - b[2]) * 2.0).round() as i32;
                 for k in 1..count {
                     let p = std::array::from_fn(|l| a[l] + (b[l] - a[l]) * k as f64 / count as f64);
                     ring.push(if gate(other) {
@@ -568,7 +585,7 @@ impl Obstacles {
             if ring.len() == 3 {
                 w.mesh.faces.push(f);
             } else {
-                let i = if mid[0] < -200. {
+                let i = if mid[0] < -200.0 {
                     w.vertex(mid)
                 } else {
                     w.ground(t, xz(mid))
@@ -587,7 +604,7 @@ impl Obstacles {
         for (a, b) in new {
             for i in 0..8 {
                 for j in 0..8 {
-                    let (x, z) = (a as f64 + i as f64 / 2., b as f64 + j as f64 / 2.);
+                    let (x, z) = (a as f64 + i as f64 / 2.0, b as f64 + j as f64 / 2.0);
                     if !overlaps(&square(x, z, 0.5), &trunk, 0.2) {
                         w.cell(t, x, z, 0.5);
                     }
@@ -597,7 +614,7 @@ impl Obstacles {
         let path = trace(include_str!("../data/south-gate.txt"));
         for i in -712..-528 {
             for j in -12896..-12664 {
-                let (x, z) = (i as f64 / 2., j as f64 / 2.);
+                let (x, z) = (i as f64 / 2.0, j as f64 / 2.0);
                 let p = [x + 0.25, z + 0.25];
                 let near = path.windows(2).any(|s| distance(p, s[0], s[1]) <= 1.5);
                 if !near {
@@ -605,14 +622,14 @@ impl Obstacles {
                     if !interior.get(&cell(p)).is_some_and(|ts| {
                         ts.iter().any(|&tri| {
                             models::floor_height(tri, [p[0], h, p[1]])
-                                .is_some_and(|y| (y - h).abs() <= 2.)
+                                .is_some_and(|y| (y - h).abs() <= 2.0)
                         })
                     }) {
                         continue;
                     }
                     if self.rails.iter().any(|r| {
-                        sides(r).all(|(a, b)| cross(a, b, p) >= 0.)
-                            || sides(r).any(|(a, b)| distance(p, a, b) < 10.)
+                        sides(r).all(|(a, b)| cross(a, b, p) >= 0.0)
+                            || sides(r).any(|(a, b)| distance(p, a, b) < 10.0)
                     }) {
                         continue;
                     }
@@ -620,23 +637,23 @@ impl Obstacles {
                 let ring = square(x, z, 0.5);
                 // One logged passage runs under a high overhang.
                 let mut blocks = Vec::new();
-                if !near || distance(p, path[28], path[28]) > 1. {
+                if !near || distance(p, path[28], path[28]) > 1.0 {
                     for block in &self.gate {
                         let [l, b, r, u] = block.bounds;
                         if x <= r
                             && x + 0.5 >= l
                             && z <= u
                             && z + 0.5 >= b
-                            && overlaps(&ring, &block.shape, 0.)
+                            && overlaps(&ring, &block.shape, 0.0)
                         {
                             blocks.push(block);
                         }
                     }
                 }
                 if !blocks.is_empty()
-                    && !path
-                        .iter()
-                        .any(|&[a, b]| (a * 2.).floor() == i as f64 && (b * 2.).floor() == j as f64)
+                    && !path.iter().any(|&[a, b]| {
+                        (a * 2.0).floor() == i as f64 && (b * 2.0).floor() == j as f64
+                    })
                 {
                     continue;
                 }
@@ -654,13 +671,19 @@ fn connect(mesh: &mut Mesh, t: &Terrain, paths: &str) {
     for path in paths.replace('\r', "").split("\n\n") {
         for pair in trace(path).windows(2) {
             let ([a, b], [u, v]) = (pair[0], pair[1]);
-            let n = ((u - a).hypot(v - b) / 0.15).ceil().max(1.) as i32;
+            let n = ((u - a).hypot(v - b) / 0.15).ceil().max(1.0) as i32;
             for i in 0..=n {
                 let (x, z) = (
                     a + (u - a) * i as f64 / n as f64,
                     b + (v - b) * i as f64 / n as f64,
                 );
-                for (dx, dz) in [(0., 0.), (-0.25, 0.), (0.25, 0.), (0., -0.25), (0., 0.25)] {
+                for (dx, dz) in [
+                    (0.0, 0.0),
+                    (-0.25, 0.0),
+                    (0.25, 0.0),
+                    (0.0, -0.25),
+                    (0.0, 0.25),
+                ] {
                     cells.insert(cell([x + dx, z + dz]));
                 }
             }
@@ -671,6 +694,27 @@ fn connect(mesh: &mut Mesh, t: &Terrain, paths: &str) {
     }
     let mut w = Weld::new(mesh);
     for (x, z) in cells {
-        w.cell(t, x as f64, z as f64, 4.);
+        w.cell(t, x as f64, z as f64, 4.0);
     }
+}
+
+#[test]
+fn terrain_fill_respects_rail_ends_openings_and_elevation() {
+    let mut obstacles = Obstacles::default();
+    let key = (96, 96);
+    for z in [0.0, 20.0] {
+        obstacles.fences.entry(key).or_default().push(Block::new(
+            vec![[8.0, z], [8.0, z + 8.0]],
+            0.0,
+            12.0,
+            0.0,
+        ));
+    }
+    let allowed = obstacles.fence_guard(key);
+    let face = |z, y| [[7.0, y, z], [9.0, y, z], [7.0, y, z + 2.0]];
+    assert!(!allowed(face(4.0, 1.0)));
+    assert!(!allowed(face(10.0, 1.0)));
+    assert!(allowed(face(13.0, 1.0)));
+    assert!(allowed(face(4.0, 16.0)));
+    assert!(obstacles.fence_guard((97, 96))(face(4.0, 1.0)));
 }
