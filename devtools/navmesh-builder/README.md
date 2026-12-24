@@ -21,11 +21,20 @@ For a quicker build covering the Howling Mountains, Silverspring and Varanas, ad
 
 For unattended builds add `--yes`. It skips confirmation and requires either one detected installation or an explicit `--game-dir`. The free space check and overwrite protection still apply. Extra maps and full detail can require more space than the initial estimate.
 
-Map extraction is optional. To enable navigation after the build finishes, add or update this line inside `<options>` in your character's XML profile and restart RoMBot. The startup message reports the selected directory and catalog count, a legacy atlas, missing data or a loading error. A catalog entry alone does not guarantee a route between every pair of points.
+Map extraction is optional. To enable navigation after the build finishes, add or update this line inside `<options>` in your character's XML profile and restart RoMBot.
 
 ```xml
 <option name="NAVIGATION_ENABLED" value="true" />
 ```
+
+After the profile loads, check the navigation message in the MicroMacro console.
+
+| Color | Status | Meaning |
+| --- | --- | --- |
+| White | DISABLED | The profile uses ordinary movement. |
+| Green | ENABLED | RoMBot loaded a catalog or legacy atlas and shows its directory. The map ID count describes catalog coverage. Individual routes can still fail. |
+| Yellow | ENABLED | RoMBot found no map data and uses ordinary movement. |
+| Red | ERROR | RoMBot could not load the data and blocked routing. Check `NAVIGATION_DATA` or rebuild the maps. |
 
 RoMBot uses ordinary movement by default. When enabled, it prefers `navmesh/steam-all-maps/` and otherwise uses the regional output at `navmesh/howling-silverspring-varanas/`. RoMBot selects the current map from the catalog. The builder won't overwrite an existing directory. To rebuild, rename the old output folder first or specify a new folder with `--output`.
 

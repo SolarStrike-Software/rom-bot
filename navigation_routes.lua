@@ -934,31 +934,31 @@ end
 local function profileCatalog(directory)
 	if directory ~= atlasDirectory then
 		local ok, loaded = pcall(loadNavigationCatalog, directory)
-		if not ok then
-			printf("Navigation data could not be loaded: %s\n", tostring(loaded))
-			return nil
-		end
+		if not ok then return nil, loaded end
 		data, atlasDirectory = loaded, directory
 	end
 	return data
 end
 
 function printNavigationStatus(options)
-	if options.NAVIGATION_ENABLED ~= true then return end
-	local directory = getProfileNavigationData(options)
-	if not directory then
-		printf("Navigation: no map data found. Using ordinary movement.\n")
+	if options.NAVIGATION_ENABLED ~= true then
+		cprintf(cli.white, "\nNavigation: DISABLED - Using ordinary movement.\n\n")
 		return
 	end
-	local catalog = profileCatalog(directory)
+	local directory = getProfileNavigationData(options)
+	if not directory then
+		cprintf(cli.yellow, "\nNavigation: ENABLED - No map data found. Using ordinary movement.\n\n")
+		return
+	end
+	local catalog, reason = profileCatalog(directory)
 	if not catalog then
-		printf("Navigation: routing blocked. Check NAVIGATION_DATA or rebuild the maps.\n")
+		cprintf(cli.red, "\nNavigation: ERROR - Unable to load map data. Routing blocked.\n%s\nCheck NAVIGATION_DATA or rebuild the maps.\n\n", tostring(reason))
 	elseif catalog.selectMap then
 		local count = 0
 		for _ in pairs(catalog.maps) do count = count + 1 end
-		printf("Navigation: catalog with %d map IDs in %s.\n", count, directory)
+		cprintf(cli.green, "\nNavigation: ENABLED - Loaded catalog with %d map IDs.\nMap data: %s\n\n", count, directory)
 	else
-		printf("Navigation: legacy atlas in %s.\n", directory)
+		cprintf(cli.green, "\nNavigation: ENABLED - Loaded legacy atlas.\nMap data: %s\n\n", directory)
 	end
 end
 
@@ -1138,8 +1138,12 @@ function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wanderi
 		if requireMesh then releaseKeys(); return false, WF_STUCK end
 		return actor:moveTo(waypoint, nil, true)
 	end
-	local catalog = profileCatalog(directory)
-	if not catalog then releaseKeys(); return false, WF_STUCK end
+	local catalog, reason = profileCatalog(directory)
+	if not catalog then
+		printf("Navigation data could not be loaded: %s\n", tostring(reason))
+		releaseKeys()
+		return false, WF_STUCK
+	end
 	if not catalog.selectMap then
 		return moveOnMap(actor, waypoint, catalog, combatRange, wandering, requireMesh)
 	end

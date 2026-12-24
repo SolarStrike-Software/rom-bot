@@ -114,36 +114,52 @@ return function(test, loadProject)
 		end
 	end)
 
-	test("startup reports enabled navigation without loading tiles or probing disabled profiles", function()
-		local probes, loads, lines = 0, 0, {}
+	test("startup colors and separates navigation notices without loading tiles or probing disabled profiles", function()
+		local probes, loads = 0, 0
+		local color, message
 		local env = loadProject({
 			pcall = pcall, pairs = pairs, tostring = tostring,
-			printf = function(...) lines[#lines+1] = string.format(...) end,
+			cli = {white=15, yellow=14, green=2, red=4},
+			cprintf = function(value, ...)
+				assert(message == nil, "Duplicate navigation notice")
+				color, message = value, string.format(...)
+			end,
 			io = {open=function(path)
 				probes = probes + 1
-				if path ~= "missing/catalog.lua" and path ~= "missing/manifest.lua" then
+				if path ~= "missing/catalog.lua" and path ~= "missing/manifest.lua" and path ~= "legacy/catalog.lua" then
 					return {close=function() end}
 				end
 			end},
 			dofile = function(path)
 				loads = loads + 1
+				if path == "invalid/catalog.lua" then error("Corrupt catalog", 0) end
+				if path == "legacy/manifest.lua" then return {seams={}} end
 				assert(path == "maps/catalog.lua")
 				return {version=1, maps={[2]={}, [400]={}}, runtimeZones={[304]={}}}
 			end,
 		}, "navigation_routes.lua")
 		local options = {NAVIGATION_DATA="missing"}
-		env.printNavigationStatus(options)
-		assert(probes == 0 and #lines == 0)
+		local function check(expectedColor, text)
+			message = nil
+			env.printNavigationStatus(options)
+			assert(color == expectedColor and message == "\nNavigation: " .. text .. "\n\n", message)
+		end
+		check(env.cli.white, "DISABLED - Using ordinary movement.")
+		options.NAVIGATION_ENABLED = false
+		check(env.cli.white, "DISABLED - Using ordinary movement.")
+		assert(probes == 0 and loads == 0)
 		options.NAVIGATION_ENABLED = true
-		env.printNavigationStatus(options)
-		assert(lines[1]:find("ordinary movement") and loads == 0)
+		check(env.cli.yellow, "ENABLED - No map data found. Using ordinary movement.")
+		assert(loads == 0)
 		options.NAVIGATION_DATA = "maps"
-		env.printNavigationStatus(options)
-		env.printNavigationStatus(options)
-		assert(lines[2]:find("2 map IDs in maps") and loads == 1)
+		for i = 1, 2 do
+			check(env.cli.green, "ENABLED - Loaded catalog with 2 map IDs.\nMap data: maps")
+		end
+		assert(loads == 1)
+		options.NAVIGATION_DATA = "legacy"
+		check(env.cli.green, "ENABLED - Loaded legacy atlas.\nMap data: legacy")
 		options.NAVIGATION_DATA = "invalid"
-		env.printNavigationStatus(options)
-		assert(lines[#lines]:find("routing blocked"))
+		check(env.cli.red, "ERROR - Unable to load map data. Routing blocked.\nCorrupt catalog\nCheck NAVIGATION_DATA or rebuild the maps.")
 	end)
 
 	test("profiles without maps retain ordinary waypoint and wander movement", function()
