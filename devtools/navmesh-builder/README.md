@@ -19,7 +19,9 @@ For a quicker build covering the Howling Mountains, Silverspring and Varanas, ad
 .\bin\rombot-navmesh.exe build --game-dir $game --regional
 ```
 
-For unattended builds add `--yes`. It skips confirmation and requires either one detected installation or an explicit `--game-dir`. The free space check and overwrite protection still apply. Extra maps and full detail can require more space than the initial estimate.
+**Rebuilding existing maps** works from the same menu or command. Starting with builder 0.10.2, check the displayed folder at the replacement prompt `[Y/n]`. **Press Enter to replace it**, or type `n` to cancel. The builder generates a fresh atlas alongside the old one, so you still need the full free space estimate. **After a successful replacement, everything inside the old output folder is deleted**, including any files you added. To keep a backup, choose a different destination with `--output`. Restart RoMBot after the build.
+
+For unattended builds add `--yes`. It requires a new output folder and either one detected installation or an explicit `--game-dir`. It never authorizes deletion. Interactive replacement accepts an empty folder or a recognized RoMBot atlas. Extra maps and full detail can require more space than the initial estimate.
 
 Map extraction is optional. To enable navigation after the build finishes, add or update this line inside `<options>` in your character's XML profile and restart RoMBot.
 
@@ -36,7 +38,7 @@ After the profile loads, check the navigation message in the MicroMacro console.
 | Yellow | ENABLED | RoMBot found no map data and uses ordinary movement. |
 | Red | ERROR | RoMBot could not load the data and blocked routing. Check `NAVIGATION_DATA` or rebuild the maps. |
 
-RoMBot uses ordinary movement by default. When enabled, it prefers `navmesh/steam-all-maps/` and otherwise uses the regional output at `navmesh/howling-silverspring-varanas/`. RoMBot selects the current map from the catalog. The builder won't overwrite an existing directory. To rebuild, rename the old output folder first or specify a new folder with `--output`.
+RoMBot uses ordinary movement by default. When enabled, it prefers `navmesh/steam-all-maps/` and otherwise uses the regional output at `navmesh/howling-silverspring-varanas/`. RoMBot selects the current map from the catalog.
 
 Set `NAVIGATION_DATA` only to select a custom output directory. Remove the setting to restore automatic selection. If the selected directory has neither a catalog nor a legacy manifest, ordinary waypoint, wander and combat movement remain available. A missing custom directory does not select a different installation. A damaged catalog or a route that explicitly requires a mesh stops movement on failure. A failed build leaves an existing atlas available.
 
@@ -97,7 +99,7 @@ Run `lua devtools/navmesh-builder/verify_ravenfell.lua navmesh/with-ravenfell` f
 
 ## All Steam maps
 
-Builder 0.10.1 fixes routes through wooden fences outside Logar. When adding terrain in the Howling Mountains, the builder checks the fence models from the game installation, including rails that have no separate collision record. If you generated all maps with an older builder, rename the existing output folder for rollback, rebuild all maps and restart RoMBot. Regional builds already account for these fences.
+Builder 0.10.1 fixes routes through wooden fences outside Logar. When adding terrain in the Howling Mountains, the builder checks the fence models from the game installation, including rails that have no separate collision record. If you generated all maps with an older builder, rebuild all maps and restart RoMBot. Regional builds already account for these fences.
 
 The original `--all-maps` flag remains available. The following command is equivalent to the default build.
 

@@ -8,6 +8,7 @@ gitupdate-backup/
 .tags*
 .tmp/
 addrtest-debug.txt
+.vscode/
 
 # Generated navigation atlases, pilot builds and recorded surveys.
 /navmesh/

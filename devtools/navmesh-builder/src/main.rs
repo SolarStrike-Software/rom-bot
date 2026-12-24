@@ -7,6 +7,7 @@ mod install;
 mod mesh;
 mod models;
 mod obstacles;
+mod output;
 mod regional;
 mod simplify;
 mod surveys;
@@ -252,8 +253,9 @@ fn run() -> Result<()> {
         Some("build") if !help => {}
         None => {}
         Some("--help" | "-h" | "build") => {
-            println!("rombot-navmesh build [--game-dir <game directory>] [--output <new atlas directory>] [--all-maps | --regional] [--include-ravenfell] [--full-detail] [--geometry-map <displayed map ID>] [--yes]");
-            println!("Detects Steam and Gameforge on Windows. --game-dir overrides detection. --yes skips confirmation and requires one unambiguous installation.");
+            println!("rombot-navmesh build [--game-dir <game directory>] [--output <atlas directory>] [--all-maps | --regional] [--include-ravenfell] [--full-detail] [--geometry-map <displayed map ID>] [--yes]");
+            println!("Detects Steam and Gameforge on Windows. --game-dir overrides detection.");
+            println!("Replacing an existing atlas requires interactive confirmation. --yes requires a new output folder and one unambiguous installation.");
             println!(
                 "Default: build all available maps in navmesh/steam-all-maps (allow about 70 GB)."
             );
@@ -288,7 +290,7 @@ fn run() -> Result<()> {
     let output = env::current_dir()?.join(output);
     let name = output
         .file_name()
-        .ok_or("output must name a new atlas directory")?;
+        .ok_or("output must name an atlas directory")?;
     let parent = output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -298,8 +300,9 @@ fn run() -> Result<()> {
         profile_path(&game),
         profile_path(&output)
     );
-    if output.exists() {
-        return Err("output already exists. Rename the old folder to keep a backup or choose a new directory with --output".into());
+    let existing = output::inspect(&output)?;
+    if yes && existing.is_some() {
+        return Err("Output already exists. Run without --yes to confirm replacement or choose a new folder with --output.".into());
     }
     if all_maps {
         eprintln!("All available maps (about 45 minutes, allow 70 GB). Use --regional for a smaller build.");
@@ -310,16 +313,21 @@ fn run() -> Result<()> {
         eprintln!("Extra maps or full detail can require additional time and space.");
     }
     install::check_space(parent, all_maps)?;
-    if !yes
-        && !matches!(
-            install::prompt("Start build? [y/N] ")?
-                .to_ascii_lowercase()
-                .as_str(),
-            "y" | "yes"
-        )
-    {
-        println!("Cancelled. No files written.");
-        return Ok(());
+    if !yes {
+        let question = if let Some(old) = &existing {
+            eprintln!("Output folder already exists: {}", profile_path(&old.path));
+            eprintln!("After a successful build, the entire old folder and all its contents will be deleted.");
+            "Replace this folder with freshly generated maps? [Y/n] "
+        } else {
+            "Start build? [y/N] "
+        };
+        let answer = install::prompt(question)?;
+        let confirmed = (answer.is_empty() && existing.is_some())
+            || matches!(answer.to_ascii_lowercase().as_str(), "y" | "yes");
+        if !confirmed {
+            println!("Cancelled. No files changed.");
+            return Ok(());
+        }
     }
     fs::create_dir_all(parent).map_err(|e| {
         format!("Cannot create output folder ({e}). Select a writable folder with --output.")
@@ -344,13 +352,8 @@ fn run() -> Result<()> {
         geometry_map,
         all_maps,
     )
-    .and_then(|()| {
-        if output.exists() {
-            return Err("output appeared during build".into());
-        }
-        fs::rename(&scratch, &output)?;
-        Ok(())
-    }) {
+    .and_then(|()| output::publish(&scratch, &output, existing))
+    {
         if let Err(cleanup) = fs::remove_dir_all(&scratch) {
             eprintln!(
                 "Could not clear staging directory {}: {cleanup}",
