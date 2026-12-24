@@ -694,7 +694,7 @@ local function findGapHandoff(atlas, uncovered, toward, accept)
 	end
 end
 
-local function planGapHandoff(atlas, actor, waypoint, wandering)
+local function planGapHandoff(atlas, actor, waypoint, wandering, replanning)
 	local function routeBetween(start, target)
 		local route, reason = atlas:route(start, target)
 		if not route and reason and reason:match("^invalid_") then error(reason, 0) end
@@ -702,14 +702,16 @@ local function planGapHandoff(atlas, actor, waypoint, wandering)
 	end
 	if not atlas:surfaceAt(actor, actor.Y) then
 		local mappedTarget = atlas:surfaceAt(waypoint, waypoint.Y or actor.Y)
+		if replanning and not mappedTarget then return end
 		local toward = wandering and wanderStep(actor, waypoint) or waypoint
 		local entry = findGapHandoff(atlas, actor, toward, function(point)
+			if replanning and distance(actor, point) > 4 then return end
 			if (point.X-actor.X)^2+(point.Z-actor.Z)^2 <= 24^2 and math.abs(point.Y-actor.Y) > 2 then return end
 			return not mappedTarget or routeBetween(point, waypoint)
 		end)
 		return entry
 	end
-	if not wandering then
+	if not wandering and not replanning then
 		local _, route = findGapHandoff(atlas, waypoint, actor, function(point)
 			return routeBetween(actor, point)
 		end)
@@ -717,19 +719,29 @@ local function planGapHandoff(atlas, actor, waypoint, wandering)
 	end
 end
 
-local function followNavigationRoute(atlas, actor, waypoint, route, combatRange, stillTargeted, selectGait)
+-- A full running frame can overshoot the outside of a narrow corner. Walk
+-- into sharp turns, but preserve continuous running on surveyed climbs.
+local function legGait(actor, point, following)
+	if point.waterfallWalking ~= false or point.waterfallContinuous or point.waterfallDestination or
+		not following or following.waterfallSurface ~= point.waterfallSurface then return point.waterfallWalking end
+	local dx, dz = point.X-actor.X, point.Z-actor.Z
+	local nx, nz = following.X-point.X, following.Z-point.Z
+	local length = dx*dx+dz*dz
+	return length > .95^2 and length <= 4^2 and dx*nx+dz*nz < .7*math.sqrt(length*(nx*nx+nz*nz))
+end
+
+local function followNavigationRoute(atlas, actor, waypoint, route, combatRange, canMove, selectGait, exitRoute)
 	for index, point in ipairs(route) do
-		if stillTargeted and not stillTargeted() then return false, WF_TARGET end
-		if selectGait and not selectGait(point.waterfallWalking) then return false, WF_STUCK end
-		local waypointType = stillTargeted and WPT_RUN or waypoint.Type
-		local range = index == #route and combatRange or nil
+		if canMove and not canMove(index > 1) then return false, WF_TARGET end
+		if selectGait and not selectGait(legGait(actor, point, route[index + 1])) then return false, WF_STUCK end
+		local waypointType = combatRange and WPT_RUN or waypoint.Type
+		local range = not exitRoute and index == #route and combatRange or nil
 		if point.waterfallSurface then
 			local function moveLeg(target, nextPoint, alignmentRange)
 				return actor:moveNavigationHandoff(target, waypointType, function(position)
-					if stillTargeted and not stillTargeted() then return false, false end
 					local clear, arrived = checkNavigation(atlas.waterfallLeg, atlas, position, target, nextPoint, alignmentRange)
 					return clear, arrived or (not alignmentRange and range and clear and distance(position, target) < range)
-				end, selectGait)
+				end, selectGait, canMove)
 			end
 			local ok, failure = moveLeg(point, route[index + 1])
 			local previous = route[index - 1]
@@ -741,7 +753,7 @@ local function followNavigationRoute(atlas, actor, waypoint, route, combatRange,
 				-- preceding station and retry only when its next leg is clear.
 				ok, failure = moveLeg(previous, point, .65)
 				if ok then
-					if not selectGait(point.waterfallWalking) then return false, WF_STUCK end
+					if not selectGait(legGait(actor, point, route[index + 1])) then return false, WF_STUCK end
 					ok, failure = moveLeg(point, route[index + 1])
 				end
 			end
@@ -750,10 +762,11 @@ local function followNavigationRoute(atlas, actor, waypoint, route, combatRange,
 			if range and distance(actor, point) < range then return true, WF_NONE end
 			local step = CWaypoint(point.X, point.Z, point.Y)
 			step.Type = waypointType
-			local ok, failure = actor:moveTo(step, stillTargeted and true or nil, nil, range, 1.5, stillTargeted)
+			local ok, failure = actor:moveTo(step, combatRange and true or nil, nil, range, 1.5, canMove)
 			if not ok and failure ~= WF_STUCK then return false, failure end
 			if not ok then releaseKeys() end
 			yrest(250)
+			if canMove and not canMove() then return false, WF_TARGET end
 			actor:updateXYZ()
 			if range and ok and distance(actor, point) < range then return true, WF_NONE end
 			local arrivalTolerance = index == #route and 2 or 2.5
@@ -761,10 +774,9 @@ local function followNavigationRoute(atlas, actor, waypoint, route, combatRange,
 				local landing = checkNavigation(atlas.seamLanding, atlas, actor, point)
 				if landing then
 					ok, failure = actor:moveNavigationHandoff(landing, waypointType, function(position)
-						if stillTargeted and not stillTargeted() then return false, false end
 						local continued = checkNavigation(atlas.canContinueAcrossSeam, atlas, position, point, route[index + 1])
 						return continued or checkNavigation(atlas.seamLanding, atlas, position, point) ~= nil, continued
-					end)
+					end, nil, canMove)
 					if not ok then return false, failure end
 				end
 			end
@@ -776,13 +788,12 @@ local function followNavigationRoute(atlas, actor, waypoint, route, combatRange,
 					return false, WF_STUCK
 				end
 				ok, failure = actor:moveNavigationHandoff(point, waypointType, function(position)
-					if stillTargeted and not stillTargeted() then return false, false end
 					local clear = checkNavigation(atlas.canFinishGroundLeg, atlas, position, point)
 					local dx, dz = position.X - point.X, position.Z - point.Z
 					local aligned = index < #route and dx*dx + dz*dz <= .75^2 and
 						math.abs(position.Y - point.Y) <= 2
 					return clear, clear and (distance(position, point) <= 1.5 or aligned)
-				end)
+				end, nil, canMove)
 				if not ok then return false, failure end
 			end
 		end
@@ -951,14 +962,11 @@ function printNavigationStatus(options)
 	end
 end
 
-function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wandering, requireMesh)
-	if type(directory) ~= "string" or directory == "" then
-		if requireMesh then releaseKeys(); return false, WF_STUCK end
-		return actor:moveTo(waypoint, nil, true)
-	end
-	local stillTargeted
+local function moveOnMap(actor, waypoint, atlas, combatRange, wandering, requireMesh, checkMap, uncovered, replanning)
+	local canMove = checkMap
 	if combatRange then
-		stillTargeted = function()
+		canMove = function(force)
+			if checkMap and not checkMap(force) then return false end
 			actor:updateTargetPtr()
 			-- A dead creature can retain a small positive HP reading.
 			if actor.TargetPtr ~= waypoint.Address or not waypoint:isAlive() then return false end
@@ -967,10 +975,8 @@ function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wanderi
 		end
 	end
 	local function moveAcrossGap(reason)
-		if stillTargeted then
-			if not stillTargeted() then releaseKeys(); return false, WF_TARGET end
-			waypoint:updateXYZ()
-		end
+		if canMove and not canMove() then releaseKeys(); return false, WF_TARGET end
+		if combatRange then waypoint:updateXYZ() end
 		local destination = waypoint
 		if wandering then
 			actor:updateXYZ()
@@ -982,86 +988,65 @@ function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wanderi
 		end
 		printf("Navigation coverage gap (%s). Moving directly to X=%.2f, Z=%.2f.\n",
 			reason, destination.X, destination.Z)
-		if stillTargeted then
-			return actor:moveTo(destination, true, false, combatRange, 1.5, stillTargeted)
+		if combatRange then
+			return actor:moveTo(destination, true, false, combatRange, 1.5, canMove)
 		end
-		if wandering then return actor:moveTo(destination, nil, false, nil, 1.5) end
-		return actor:moveTo(destination, nil, true)
+		if wandering then return actor:moveTo(destination, nil, false, nil, 1.5, canMove) end
+		return actor:moveTo(destination, nil, true, nil, nil, canMove)
 	end
-	local atlas = profileCatalog(directory)
-	if not atlas then releaseKeys(); return false, WF_STUCK end
-	if data.selectMap then
-		local mapResult, lookupError = RoMScript("GetCurrentWorldMapID()", true)
-		local displayed = tonumber(mapResult)
-		local zoneID
-		if not displayed or displayed <= 0 then zoneID = getZoneId() end
-		local houseType
-		if (displayed == 400 or zoneID == 400) and data.maps and data.maps[400] and data.maps[400].residence then
-			-- Never cross an unmapped gap inside a house. The gap could be
-			-- a partition, a stairwell, or a different layout altogether.
-			requireMesh = true
-			if not lookupError then
-				local ok, result, failure = pcall(RoMScript, houseQuery, true)
-				if ok then houseType, lookupError = result, failure else lookupError = result end
-			end
-		end
-		local ok, selected, reason = navigationQuery(data.selectMap, data, displayed, zoneID, houseType)
-		if not ok or not selected then
-			if not requireMesh and ok and not lookupError and reason == "unmapped_game_map" and
-				((displayed and displayed > 0) or (zoneID and zoneID > 0 and isInGame())) then
-				return moveAcrossGap(reason)
-			end
-			releaseKeys()
-			local failure = ok and (lookupError or reason) or selected
-			printf("Navigation could not select the current map: %s\n", tostring(failure))
-			yrest(1000)
-			return false, WF_NONE
-		end
-		atlas = selected
-	end
+	if uncovered then return moveAcrossGap(uncovered) end
 	local function planRoute()
 		local ok, route, reason = navigationQuery(atlas.route, atlas, actor, waypoint, wandering)
 		if not ok then return nil, route, false, false end
 		return route, reason, not requireMesh and
 			(reason == "unmapped_wander_start" or reason == "unmapped_endpoint"), true
 	end
-	local function followRoute(route, range)
+	local function followRoute(route, exitRoute)
 		if actor.withNavigationGait then
 			for _, point in ipairs(route) do
 				if point.waterfallWalking ~= nil then
 					return actor:withNavigationGait(function(selectGait)
-						return followNavigationRoute(atlas, actor, waypoint, route, range, stillTargeted, selectGait)
+						return followNavigationRoute(atlas, actor, waypoint, route, combatRange, canMove, selectGait, exitRoute)
 					end)
 				end
 			end
 		end
-		return followNavigationRoute(atlas, actor, waypoint, route, range, stillTargeted)
+		return followNavigationRoute(atlas, actor, waypoint, route, combatRange, canMove, nil, exitRoute)
 	end
 	for attempt = 1, 2 do
+		if canMove and not canMove(attempt > 1) then releaseKeys(); return false, WF_TARGET end
 		actor:updateXYZ()
-		if stillTargeted then
-			if not stillTargeted() then releaseKeys(); return false, WF_TARGET end
-			waypoint:updateXYZ()
-		end
+		if combatRange then waypoint:updateXYZ() end
 		local route, reason, gap, planned = planRoute()
 		local exitRoute
 		if not route and gap and atlas.surfaceAt then
-			local ok, entry, prefix = navigationQuery(planGapHandoff, atlas, actor, waypoint, wandering)
+			local ok, entry, prefix = navigationQuery(planGapHandoff, atlas, actor, waypoint, wandering, replanning)
 			if not ok then releaseKeys(); printf("Navigation handoff failed: %s\n", tostring(entry)); return false, WF_STUCK end
 			if entry then
 				local stage = CWaypoint(entry.X, entry.Z, entry.Y)
-				stage.Type = stillTargeted and WPT_RUN or waypoint.Type
+				stage.Type = combatRange and WPT_RUN or waypoint.Type
 				printf("Entering mapped ground at X=%.2f, Z=%.2f.\n", stage.X, stage.Z)
-				local arrived, failure = actor:moveTo(stage, stillTargeted and true or nil, false, nil, .25, stillTargeted)
+				local arrived, failure
+				if actor.withNavigationGait and distance(actor,stage) <= 4 then
+					-- Running a single frame can carry us straight across a narrow path.
+					arrived, failure = actor:withNavigationGait(function(selectGait)
+						if not selectGait(true) then return false, WF_STUCK end
+						return actor:moveNavigationHandoff(stage, stage.Type, function(position)
+							local remaining = distance(position,stage)
+							return remaining <= 4, remaining <= 1.5 and
+								checkNavigation(atlas.surfaceAt, atlas, position, position.Y) ~= nil
+						end, nil, canMove)
+					end)
+				else
+					arrived, failure = actor:moveTo(stage, combatRange and true or nil, false, nil, .25, canMove)
+				end
 				if not arrived then return false, failure end
+				if canMove and not canMove(true) then releaseKeys(); return false, WF_TARGET end
 				actor:updateXYZ()
 				if not checkNavigation(atlas.surfaceAt, atlas, actor, actor.Y) then return false, WF_STUCK end
-				if stillTargeted then
-					if not stillTargeted() then releaseKeys(); return false, WF_TARGET end
-					waypoint:updateXYZ()
-				end
+				if combatRange then waypoint:updateXYZ() end
 				route, reason, gap, planned = planRoute()
-				if not route and gap then
+				if not route and gap and not replanning then
 					ok, entry, prefix = navigationQuery(planGapHandoff, atlas, actor, waypoint, wandering)
 					if not ok then releaseKeys(); printf("Navigation handoff failed: %s\n", tostring(entry)); return false, WF_STUCK end
 				end
@@ -1069,8 +1054,13 @@ function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wanderi
 			if prefix then route, exitRoute = prefix, true end
 		end
 		if not route then
-			if gap then return moveAcrossGap(reason) end
+			if gap and not replanning then return moveAcrossGap(reason) end
 			releaseKeys()
+			if gap and replanning then
+				printf("Navigation paused: destination outside coverage on the new map.\n")
+				yrest(500)
+				return false, WF_NONE
+			end
 			if wandering and planned and (reason == "disconnected_tiles" or
 				reason == "disconnected" or reason == "target_outside_mesh") then
 				-- The next wander iteration samples another destination.
@@ -1084,20 +1074,18 @@ function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wanderi
 			local goal = route[#route]
 			printf("Wandering to X=%.2f, Z=%.2f.\n", goal.X, goal.Z)
 		end
-		local range = combatRange
-		if exitRoute then range = nil end
-		local arrived, failure = followRoute(route, range)
+		local arrived, failure = followRoute(route, exitRoute)
 		if exitRoute and arrived then
-			if not stillTargeted then return moveAcrossGap(reason) end
-			if not stillTargeted() then releaseKeys(); return false, WF_TARGET end
+			if canMove and not canMove(true) then releaseKeys(); return false, WF_TARGET end
+			if not combatRange then return moveAcrossGap(reason) end
 			waypoint:updateXYZ()
 			if not checkNavigation(atlas.surfaceAt, atlas, waypoint, waypoint.Y or actor.Y) then
 				return moveAcrossGap(reason)
 			end
 			arrived, failure = false, WF_STUCK
 		end
-		if stillTargeted and arrived then
-			if not stillTargeted() then releaseKeys(); return false, WF_TARGET end
+		if combatRange and arrived then
+			if not canMove() then releaseKeys(); return false, WF_TARGET end
 			actor:updateXYZ()
 			waypoint:updateXYZ()
 			if distance(actor, waypoint) >= combatRange then
@@ -1110,7 +1098,7 @@ function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wanderi
 			end
 		end
 		if arrived or failure ~= WF_STUCK then
-			if stillTargeted and not arrived then releaseKeys() end
+			if combatRange and not arrived then releaseKeys() end
 			return arrived, failure
 		end
 		releaseKeys()
@@ -1119,11 +1107,112 @@ function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wanderi
 	return false, WF_STUCK
 end
 
+local function currentMap()
+	local result, err = RoMScript("GetCurrentWorldMapID()", true)
+	local id = tonumber(result)
+	if err then return nil, nil, err end
+	if id and id > 0 then return id end
+	-- Mapless instances use the runtime zone. A zero during loading must
+	-- never turn an ordinary waypoint into an unguarded direct move.
+	if not isInGame() then return nil, nil, "loading" end
+	local zone = getZoneId()
+	if zone and zone > 0 and (id == -1 or zone == 304 or zone == 400) then
+		return nil, zone
+	end
+	return nil, nil, "map unavailable"
+end
+
+local function settledMap()
+	local previous, previousZone
+	for _ = 1, 24 do
+		local id, zone
+		if isInGame() then id, zone = currentMap() end
+		if (id or zone) and id == previous and zone == previousZone then return id, zone end
+		previous, previousZone = id, zone
+		yrest(250)
+	end
+end
+
+function moveNavigationWaypoint(actor, waypoint, directory, combatRange, wandering, requireMesh)
+	if type(directory) ~= "string" or directory == "" then
+		if requireMesh then releaseKeys(); return false, WF_STUCK end
+		return actor:moveTo(waypoint, nil, true)
+	end
+	local catalog = profileCatalog(directory)
+	if not catalog then releaseKeys(); return false, WF_STUCK end
+	if not catalog.selectMap then
+		return moveOnMap(actor, waypoint, catalog, combatRange, wandering, requireMesh)
+	end
+
+	local displayed, zoneID, lookupError = currentMap()
+	-- A winding zone boundary can cross the same path several times.
+	-- Bound both total work and repeated changes at the same position.
+	local lastChange, stalled = nil, 0
+	local maxChanges = 8
+	for attempt = 1, maxChanges+1 do
+		local houseType
+		local residence = (displayed == 400 or zoneID == 400) and catalog.maps and
+			catalog.maps[400] and catalog.maps[400].residence
+		if residence then
+			local ok, result, failure = pcall(RoMScript, houseQuery, true)
+			if ok then houseType, lookupError = result, failure else lookupError = result end
+		end
+		local ok, atlas, reason = navigationQuery(catalog.selectMap, catalog, displayed, zoneID, houseType)
+		-- A waypoint from another map may have unrelated coordinates here.
+		-- Never fall back to a direct walk while replanning a transition.
+		local meshOnly = requireMesh or residence
+		local uncovered = ok and not atlas and not meshOnly and attempt == 1 and
+			reason == "unmapped_game_map" and reason
+		if lookupError or not ok or (not atlas and not uncovered) then
+			releaseKeys()
+			printf("Navigation could not select the current map: %s\n", tostring(lookupError or (ok and reason or atlas)))
+			yrest(1000)
+			return false, WF_NONE
+		end
+
+		-- Latch a transition until the old route and any gait override unwind.
+		-- Poll the client macro between legs and at most once per second within a leg.
+		local changed = false
+		local lastRead = getTime and getTime()
+		local function checkMap(force)
+			if changed then return false end
+			if not isInGame() then
+				changed = true
+			elseif force or (lastRead and deltaTime(getTime(), lastRead) >= 1000) then
+				local id, zone, err = currentMap()
+				changed = err ~= nil or id ~= displayed or zone ~= zoneID
+				lastRead = getTime and getTime()
+			end
+			return not changed
+		end
+		local arrived, failure = moveOnMap(actor, waypoint, atlas, combatRange, wandering,
+			meshOnly, checkMap, uncovered, attempt > 1)
+		if checkMap(arrived or failure == WF_STUCK) then return arrived, failure end
+		releaseKeys()
+		-- Target addresses, wander centers and portal stages belong to the old map.
+		if combatRange then return false, WF_TARGET end
+		if requireMesh or wandering or residence or attempt > maxChanges then return false, WF_NONE end
+		displayed, zoneID = settledMap()
+		if not displayed and not zoneID then return false, WF_NONE end
+		actor:checkAddress()
+		actor:updateXYZ()
+		if lastChange and distance(actor,lastChange) < 1 then
+			stalled = stalled + 1
+			if stalled >= 2 then return false, WF_NONE end
+		else
+			lastChange, stalled = {X=actor.X,Y=actor.Y,Z=actor.Z}, 0
+		end
+		printf("Navigation map changed. Replanning on %s.\n", tostring(displayed or zoneID))
+	end
+end
+
 function moveNavigationPortal(actor, directory, name, waypointType)
 	local ok, catalog = pcall(loadNavigationCatalog, directory)
 	local portal = ok and catalog.portals and catalog.portals[name]
 	if not portal then return false, "unknown_navigation_portal" end
-	if tonumber((RoMScript("GetCurrentWorldMapID()", true))) ~= portal.from then
+	local source = tonumber((RoMScript("GetCurrentWorldMapID()", true)))
+	if not source or source <= 0 then source = settledMap() end
+	if source ~= portal.from then
 		return false, "wrong_portal_source_map"
 	end
 	local stage = portal.staging
@@ -1149,8 +1238,11 @@ function moveNavigationPortal(actor, directory, name, waypointType)
 		local count = tonumber((RoMScript("GetNumSpeakOption()", true))) or 0
 		local selected
 		for i = 1, count do
-			if RoMScript("GetSpeakOption(" .. i .. ")", true) == portal.npc.option then
-				selected = ChoiceOptionByName(portal.npc.option)
+			local option = RoMScript("GetSpeakOption(" .. i .. ")", true)
+			-- The English Gate dialog also uses the shorter Class Hall wording.
+			if option == portal.npc.option or (name == "varanas-gates-to-class" and
+				portal.npc.id == 110755 and option == "I want transport to Varanas Class Hall") then
+				selected = ChoiceOptionByName(option)
 				break
 			end
 		end
@@ -1171,22 +1263,24 @@ function moveNavigationPortal(actor, directory, name, waypointType)
 		releaseKeys()
 		if not moved and isInGame() then return false, failure end
 	end
+	local previous, failure, atArrival
 	for _ = 1, 24 do
-		if isInGame() then
-			local mapID = tonumber((RoMScript("GetCurrentWorldMapID()", true)))
-			if mapID == portal.to then
-				actor:checkAddress()
-				actor:updateXYZ()
-				if portal.from ~= portal.to or distance(actor,stage) > 50 then
-					yrest(350)
-					actor:updateXYZ()
-					if distance(actor,portal.arrival) <= 3 and actor:getMovement() == 0 then return true, WF_NONE end
-					return false, "unexpected_portal_arrival"
-				end
+		local mapID
+		if isInGame() then mapID = tonumber((RoMScript("GetCurrentWorldMapID()", true))) end
+		local arrived = false
+		if mapID == portal.to then
+			actor:checkAddress()
+			actor:updateXYZ()
+			if portal.from ~= portal.to or distance(actor,stage) > 50 then
+				arrived = distance(actor,portal.arrival) <= 3 and actor:getMovement() == 0
+				if arrived and atArrival then return true, WF_NONE end
+				failure = "unexpected_portal_arrival"
 			end
-			if mapID and mapID ~= portal.from then return false, "wrong_portal_destination_map" end
+		elseif mapID and mapID > 0 and mapID ~= portal.from and mapID == previous then
+			return false, "wrong_portal_destination_map"
 		end
+		previous, atArrival = mapID, arrived
 		yrest(500)
 	end
-	return false, "portal_transition_timeout"
+	return false, failure or "portal_transition_timeout"
 end

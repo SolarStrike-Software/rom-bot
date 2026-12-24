@@ -1841,7 +1841,8 @@ function CPlayer:fight()
 			else 	-- normal melee
 				success, reason = approach(50, false)
 				-- Start melee attacking
-				if (settings.profile.options.COMBAT_TYPE == "melee") then
+				if settings.profile.options.COMBAT_TYPE == "melee" and
+					not (navData and (reason == WF_TARGET or reason == WF_NONE) and not success) then
 					timedAttack()
 				end
 			end
@@ -1854,7 +1855,7 @@ function CPlayer:fight()
 				break
 			end
 
-			if not success and not (navData and reason == WF_DIST) then
+			if not success and not (navData and (reason == WF_DIST or reason == WF_TARGET or reason == WF_NONE)) then
 				self:unstick()
 			end
 
@@ -2645,11 +2646,12 @@ function CPlayer:withNavigationGait(move)
 	return arrived, failure
 end
 
-function CPlayer:moveNavigationHandoff(point, waypointType, checkLeg, selectGait)
+function CPlayer:moveNavigationHandoff(point, waypointType, checkLeg, selectGait, canMove)
 	local forward = settings.hotkeys.MOVE_FORWARD.key
 	local stalled = 0
 	local overshot, correcting = false, false
 	for _ = 1, 24 do
+		if canMove and not canMove() then return false, WF_TARGET end
 		self:updateXYZ()
 		self:updateHP()
 		self:updateAlive()
@@ -2671,10 +2673,11 @@ function CPlayer:moveNavigationHandoff(point, waypointType, checkLeg, selectGait
 			local step = CWaypoint(point.X, point.Z)
 			step.Type = waypointType
 			local arrivalDistance = point.waterfallWalking and 1.25 or 4.5
-			local moved, reason = self:moveTo(step, true, nil, nil, arrivalDistance)
+			local moved, reason = self:moveTo(step, true, nil, nil, arrivalDistance, canMove)
 			releaseKeys()
 			if not moved and reason ~= WF_STUCK then return false, reason end
 			yrest(300)
+			if canMove and not canMove() then return false, WF_TARGET end
 			self:updateXYZ()
 			local onRoute, reached = checkLeg(self)
 			if self:getMovement() ~= 0 or not onRoute then return false, WF_STUCK end
@@ -2711,6 +2714,7 @@ function CPlayer:moveNavigationHandoff(point, waypointType, checkLeg, selectGait
 		until deltaTime(getTime(), started) >= limit
 		keyboardRelease(forward)
 		yrest(approach and 460 or 300)
+		if canMove and not canMove() then return false, WF_TARGET end
 		self:updateXYZ()
 		local x, z = point.X - self.X, point.Z - self.Z
 		overshot = x * dx + z * dz < 0
@@ -2721,13 +2725,14 @@ function CPlayer:moveNavigationHandoff(point, waypointType, checkLeg, selectGait
 	return false, WF_STUCK
 end
 
-function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range, arrivalDistance, stillTargeted)
+function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range, arrivalDistance, canMove)
 	if settings.profile.options.PARTYLEADER_WAIT and GetPartyMemberName(1) then
 		if not checkparty(150) then
 			releaseKeys()
 			repeat yrest(500) self:updateBattling() until checkparty(150) or self.Battling
 		end
 	end
+	if canMove and not canMove() then releaseKeys(); return false, WF_TARGET end
 	local function passed_point(lastpos, point)
 		point.X = tonumber(point.X)
 		point.Z = tonumber(point.Z)
@@ -2818,6 +2823,7 @@ function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range, arri
 	local rotateStartTime = os.time()
 	local turningDir = -1 -- 0 = left, 1 = right
 	while (angleDif > math.rad(65)) do
+		if canMove and not canMove() then releaseKeys(); return false, WF_TARGET end
 		self:updateHP()
 		self:updateAlive()
 		if (self.HP < 1 or self.Alive == false) then
@@ -2881,13 +2887,9 @@ function CPlayer:moveTo(waypoint, ignoreCycleTargets, dontStopAtEnd, range, arri
 	local loopduration = arrivalDistance and 20 or 100
 	local successdist = arrivalDistance or 10
 	repeat
+		if canMove and not canMove() then releaseKeys(); return false, WF_TARGET end
 		player:checkAddress()
 		loopstart = os.clock()
-
-		if stillTargeted and not stillTargeted() then
-			success, failreason = false, WF_TARGET
-			break
-		end
 
 		dist = distance(self, waypoint)
 		angle = math.atan2(waypoint.Z - self.Z, waypoint.X - self.X)

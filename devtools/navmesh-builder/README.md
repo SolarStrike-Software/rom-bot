@@ -37,6 +37,8 @@ Every build of the shared world includes the northern drawbridge at Dorian's Far
 
 ## Known limits
 
+When a waypoint crosses a zone boundary, RoMBot checks the displayed map again and recalculates the route from the character's new position. A waypoint still supplies coordinates only. Keep scripted portal and NPC transport actions in your route. RoMBot does not automatically choose a portal or a destination map. The named portal helper waits for two consecutive readings at the expected destination with the character stopped.
+
 Map-based routing is experimental. At the western edge of the Varanas bridge gate a route can intersect the stonework. If a route repeatedly gets stuck, add an intermediate waypoint on the open road through the middle of the gate. You can disable `NAVIGATION_ENABLED` and restart to use your original waypoint movement.
 
 ## Open-ground simplification

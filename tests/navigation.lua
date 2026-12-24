@@ -333,7 +333,7 @@ return function(test, loadProject)
 			CWaypoint = function(x,z,y) return p(x,z,y) end,
 			distance = function(a,b) return math.sqrt((a.X-b.X)^2+(a.Y-b.Y)^2+(a.Z-b.Z)^2) end,
 			getZoneId = function() return 2 end,
-			isInGame = function() return false end,
+			isInGame = function() return mapID ~= nil end,
 			releaseKeys = function() releases = releases + 1 end,
 			yrest = function(ms) waited = waited + ms end,
 			printf = function(_, reason) assert(reason == "RoMScript timed out") end,
@@ -453,6 +453,7 @@ return function(test, loadProject)
 			CWaypoint = function(x,z,y) return p(x,z,y) end,
 			distance = function(a,b) return math.sqrt((a.X-b.X)^2+(a.Y-b.Y)^2+(a.Z-b.Z)^2) end,
 			RoMScript = function() return 2 end,
+			isInGame = function() return true end,
 			releaseKeys = function() end, yrest = function() end, printf = function() end,
 		}, "navigation.lua", "navigation_routes.lua")
 		local function walker(x,z,y)
@@ -504,6 +505,213 @@ return function(test, loadProject)
 		assert(#actor.moves == 2 and actor.moves[1].point.X <= 4 and actor.moves[2].point == target)
 		actor = walker(2,2)
 		assert(not env.moveNavigationWaypoint(actor, p(8,2), "split") and #actor.moves == 0)
+	end)
+
+	test("a displayed map change invalidates remaining steps and replans from the new position", function()
+		local id, now, reads, refresh, releases = 2, 0, 0, 0, 0
+		local loading, waits = false, 0
+		local actor, goal = p(0,0), p(30,0)
+		goal.Type = 4
+		local env = loadProject({
+			debug=debug, pcall=pcall, WF_NONE=0, WF_TARGET=1, WF_STUCK=3,
+			CWaypoint=p, printf=function() end,
+			distance=function(a,b) return math.abs(a.X-b.X) end,
+			getTime=function() return now end, deltaTime=function(a,b) return a-b end,
+			isInGame=function() return not loading end, getZoneId=function() return 1002 end,
+			RoMScript=function() reads=reads+1; return id end,
+			releaseKeys=function() releases=releases+1 end, yrest=function()
+				if loading or id==0 then
+					waits=waits+1
+					loading=false
+					id=waits<3 and 0 or 3
+				end
+			end,
+		}, "navigation_routes.lua")
+		function actor:updateXYZ() end
+		function actor:checkAddress() refresh=refresh+1 end
+		local routeMode
+		env.loadNavigationCatalog = function()
+			return {selectMap=function(_,map)
+				if map == 2 then return {route=function() return {p(10,0),p(20,0),goal} end} end
+				assert(map == 3)
+				return {route=function(_,start,target)
+					assert(start.X==10 and target==goal and refresh>0)
+					if routeMode=="gap" then return nil,"unmapped_endpoint" end
+					return {p(25,0),goal}
+				end}
+			end}
+		end
+		local steps
+		function actor:moveTo(point,ignore,_,_,_,guard)
+			steps[#steps+1]=point.X
+			assert(not ignore and point.Type==4 and guard())
+			self.X=point.X
+			if point.X==10 then
+				id=3
+				if routeMode=="loading" then
+					loading=true
+					assert(not guard())
+					return false,env.WF_TARGET
+				end
+				if routeMode=="during" then
+					local before=reads
+					now=now+100
+					assert(guard() and reads==before)
+					now=now+1000
+					assert(not guard())
+					return false,env.WF_TARGET
+				end
+			end
+			return true,0
+		end
+		for _,mode in ipairs({"between","during","loading","gap","wander","portal"}) do
+			routeMode, actor.X, id, steps, refresh, releases = mode, 0, 2, {}, 0, 0
+			local ok = env.moveNavigationWaypoint(actor,goal,"maps",nil,mode=="wander" and {} or nil,mode=="portal")
+			assert(releases>0)
+			if mode=="between" or mode=="during" or mode=="loading" then
+				assert(ok and refresh==1 and table.concat(steps,",")=="10,25,30")
+				if mode=="loading" then assert(waits==3) end
+			else
+				assert(not ok and #steps==1)
+			end
+		end
+		id,steps=0,{}
+		assert(not env.moveNavigationWaypoint(actor,goal,"maps") and #steps==0)
+	end)
+
+	test("a winding map boundary allows progress but repeated stationary changes stop", function()
+		local actor,goal=p(0,0),p(50,0)
+		local id,steps,limit
+		local env=loadProject({
+			debug=debug,pcall=pcall,WF_NONE=0,WF_TARGET=1,WF_STUCK=3,CWaypoint=p,
+			releaseKeys=function() end,printf=function() end,yrest=function() end,
+			isInGame=function() return true end,RoMScript=function() return id end,
+			distance=function(a,b) return math.abs(a.X-b.X) end,
+		},"navigation_routes.lua")
+		local atlas={}
+		function atlas:route(start,target)
+			if steps>=limit then return {target} end
+			return {p(start.X+2,0),p(-1,0),target}
+		end
+		env.loadNavigationCatalog=function()
+			return {selectMap=function(_,map) assert(map==id); return atlas end}
+		end
+		function actor:checkAddress() end
+		function actor:updateXYZ() end
+		function actor:moveTo(point,_,_,_,_,guard)
+			assert(point.X>=0 and guard())
+			steps=steps+1
+			if limit==4 then self.X=point.X end
+			if steps<=limit then id=id==2 and 10000 or 2 end
+			return true,0
+		end
+		id,steps,limit=2,0,4
+		assert(env.moveNavigationWaypoint(actor,goal,"maps") and actor.X==50 and steps==5)
+		id,steps,limit,actor.X=2,0,100,0
+		local ok,why=env.moveNavigationWaypoint(actor,goal,"maps")
+		assert(not ok and why==env.WF_NONE and steps==3)
+	end)
+
+	test("cross-map NPC transport waits for a stable destination and settled position", function()
+		local actor, stage, arrival = p(1,1), p(1,1), p(55,1)
+		local mode, ticks, selected, started, option
+		local env = loadProject({
+			CWaypoint=p, pcall=pcall, PT_NPC=4, WF_NONE=0,
+			distance=function(a,b) return math.abs(a.X-b.X) end,
+			isInGame=function() return not started or ticks~=1 end,
+			getZoneId=function() return 1002 end,
+			RoMCode=function() end,
+			RoMScript=function(q)
+				if q=="GetNumSpeakOption()" then return 1 end
+				if q=="GetSpeakOption(1)" then return option end
+				assert(q=="GetCurrentWorldMapID()")
+				if not started then return 2 end
+				if mode=="missing" then return 0 end
+				if mode=="wrong" then return 99 end
+				if ticks==0 then return nil,"timeout" end
+				if ticks==2 then return 0 end
+				if ticks==3 then return -1 end
+				if ticks==4 then return 99 end
+				return 10000
+			end,
+			ChoiceOptionByName=function(value)
+				assert(value==option)
+				selected=selected+1
+				started=true
+				return true
+			end,
+			yrest=function()
+				ticks=ticks+1
+				if ticks==7 and mode~="position" then actor.X=arrival.X end
+			end,
+		}, "navigation_routes.lua")
+		function actor:updateXYZ() end
+		function actor:checkAddress() end
+		function actor:getMovement() return ticks==7 and 1 or 0 end
+		function actor:findNearestNameOrId(id) return {X=1,Id=id} end
+		function actor:target_NPC(id) return id==110755 end
+		local name="varanas-gates-to-class"
+		local original="Please transport me to the Class Hall"
+		env.loadNavigationCatalog=function()
+			return {portals={[name]={from=2,to=10000,staging=stage,arrival=arrival,npc={id=110755,option=original}}}}
+		end
+		local function run(case,dialog)
+			actor.X,mode,ticks,selected,started,option=1,case,0,0,false,dialog or original
+			local ok,reason=env.moveNavigationPortal(actor,"maps",name)
+			assert(selected==(case=="other" and 0 or 1))
+			return ok,reason
+		end
+		assert(run("normal") and ticks>=9)
+		assert(run("normal","I want transport to Varanas Class Hall"))
+		for case,expected in pairs({other="portal_option_unavailable",wrong="wrong_portal_destination_map",
+			missing="portal_transition_timeout",position="unexpected_portal_arrival"}) do
+			local ok,reason=run(case,case=="other" and "I want transport to Lower City East of Varanas" or original)
+			assert(not ok and reason==expected)
+		end
+	end)
+
+	test("a trigger portal tolerates loading, an invalid map ID and a refreshed player address", function()
+		local actor,stage,arrival=p(0,0),p(0,0),p(50,50)
+		local loading,ticks,triggered,refreshed=false,0,false,false
+		local env=loadProject({
+			pcall=pcall,debug=debug,WF_NONE=0,WF_TARGET=1,WF_STUCK=3,CWaypoint=p,
+			isInGame=function() return not loading end,
+			releaseKeys=function() end,
+			distance=function(a,b,c,d)
+				if type(a)=="number" then return math.abs(a-c) end
+				return math.abs(a.X-b.X)
+			end,
+			RoMScript=function()
+				if not triggered then return 1 end
+				assert(not loading)
+				return ticks==2 and 0 or 301
+			end,
+			yrest=function()
+				if triggered then
+					ticks=ticks+1
+					loading=ticks<2
+				end
+			end,
+		}, "navigation_routes.lua")
+		env.loadNavigationCatalog=function()
+			return {
+				portals={enter={from=1,to=301,staging=stage,trigger=p(7,0),arrival=arrival}},
+				selectMap=function() return {route=function() return {stage} end} end,
+			}
+		end
+		function actor:updateXYZ() if refreshed then self.X,self.Z=arrival.X,arrival.Z end end
+		function actor:checkAddress() refreshed=true end
+		function actor:getMovement() return 0 end
+		function actor:moveTo(wp,_,_,_,_,guard)
+			assert(guard())
+			if wp.X==stage.X then return true,0 end
+			assert(wp.X==7 and not triggered)
+			triggered,loading=true,true
+			assert(not guard())
+			return false,env.WF_TARGET
+		end
+		assert(env.moveNavigationPortal(actor,"maps","enter"))
+		assert(refreshed and ticks==4 and actor.X==arrival.X)
 	end)
 
 	test("same-map NPC transport requires the selected option and a settled arrival", function()
