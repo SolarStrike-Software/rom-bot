@@ -64,6 +64,23 @@ return function(test, loadProject)
 		assert(xml:find("</waypoint>\n</waypoints>", 1, true))
 	end)
 
+	test("NPC dialog choices use getTEXT only for a unique match", function()
+		local keys = {
+			Yes = { "BG_DLG_SURE_ENTER_ROOM", "SC_421660_1" },
+			["Leave conversation"] = { "HOUSE_MAID_LEAVE_TALK" },
+		}
+		local save = recorder(function(text) return keys[text] end)
+		local xml = save({
+			{ wp_type = "WP", X = 1, Y = 2, Z = 3 },
+			{ wp_type = "COBYNAME", text = "Yes" },
+			{ wp_type = "COBYNAME", text = "Leave conversation" },
+			{ wp_type = "COBYNAME", text = 'Ask about "Treasure"' },
+		})
+		assert(xml:find('ChoiceOptionByName("Yes")', 1, true))
+		assert(xml:find('ChoiceOptionByName(getTEXT("HOUSE_MAID_LEAVE_TALK"))', 1, true))
+		assert(xml:find([[ChoiceOptionByName("Ask about \"Treasure\"")]], 1, true))
+	end)
+
 	test("a formatting failure leaves the destination untouched", function()
 		local opened = false
 		local save = recorder(function() error("lookup failed") end, function() opened = true end)

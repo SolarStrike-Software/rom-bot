@@ -355,11 +355,13 @@ local function saveWaypoints(list)
 			end
 		elseif (v.wp_type == "COBYNAME") then -- Choose option by name
 			hf_data = true
+			-- Identical choices can have different translations in other languages.
+			local keys = getKeyStrings(v.text)
 			local tmptext
-			if v.keystring == nil or v.text == v.keystring then
-				tmptext = sprintf("(\"%s\")", v.text)
+			if keys and #keys == 1 and keys[1] ~= v.text then
+				tmptext = sprintf("(getTEXT(%q)) -- '%s'", keys[1], v.text)
 			else
-				tmptext = sprintf("(getTEXT(\"%s\")) -- \'%s\'", v.keystring, v.text)
+				tmptext = sprintf("(%q)", v.text)
 			end
 			if (tag_open) then
 				hf_line = hf_line .. "\n\t\t\t" .. sprintf(p_choicebyname_command, tmptext)
@@ -756,7 +758,6 @@ function main()
 							tmp.text = name
 							hf_type = sprintf("ChoiceOptionByName \'%s\'", name)
 							message(prefix..sprintf(language[516], "\'"..name.."\'" ) ) -- ChoiceOptionByName
-							tmp.keystring = getKeyStrings(name, true)--, "SC_", "SP")
 							ChoiceOptionByName(name)
 						end
 					end
