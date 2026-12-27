@@ -5,6 +5,55 @@ return function(test, loadProject)
 		return loadProject(stubs, "functions.lua")
 	end
 
+	test("getKeyStrings searches cached values literally and returns stable keys", function()
+		local loads = 0
+		local env = loadFunctions({
+			fileExists = function() return true end,
+			cli = {}, cprintf = function() end, pcall = pcall,
+			cprintf_ex = function() error("Unexpected text lookup warning") end,
+			dofile = function()
+				loads = loads + 1
+				return {
+					GAME_VERSION = "version", AC_INSTRUCTION_01 = "Instructions",
+					Sys212440_name = "Tomb Battle Dagger",
+					DIALOG_B = "50% [off]", DIALOG_A = "50% [off]",
+				}
+			end,
+		})
+		env.getGameVersion = function() return "version" end
+
+		assert(env.getKeyStrings("Tomb Battle Dagger", true) == "Sys212440_name")
+		assert(env.getTEXT("Sys212440_name") == "Tomb Battle Dagger")
+		assert(env.getKeyStrings("50% [off]", true) == "DIALOG_A")
+		assert(table.concat(env.getKeyStrings("50% [off]"), ",") == "DIALOG_A,DIALOG_B")
+		assert(env.getKeyStrings("Dagger", true) == nil)
+		assert(env.getKeyStrings("version") == nil)
+		assert(loads == 1)
+	end)
+
+	test("a freshly collected text cache supports both lookup directions without reloading", function()
+		local data = "AC_INSTRUCTION_01\0Instructions\0Sys212440_name\0Tomb Battle Dagger\0"
+		local builds = 0
+		local function noop() end
+		local env = loadFunctions({
+			fileExists = function() return false end,
+			addresses = { text = { start_addr = 1, end_addr = #data + 1 } },
+			memoryReadIntPtr = function(_, _, offset) return offset end,
+			memoryReadString = function(_, address) return data:match("^[^%z]*", address) end,
+			io = { open = function()
+				builds = builds + 1
+				return { write = noop, close = noop }
+			end },
+			print = noop, printf = noop, sprintf = string.format,
+		})
+		env.getProc, env.getBaseAddress = noop, noop
+		env.getGameVersion = function() return "version" end
+
+		assert(env.getKeyStrings("Tomb Battle Dagger", true) == "Sys212440_name")
+		assert(env.getTEXT("Sys212440_name") == "Tomb Battle Dagger")
+		assert(builds == 1)
+	end)
+
 	test("angleDifference uses the shorter arc across zero", function()
 		local difference = loadFunctions().angleDifference
 		assert(difference(0, 0) == 0)

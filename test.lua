@@ -1,7 +1,7 @@
 local source = debug.getinfo(1, "S").source
 local root = source:match("^@(.*[/\\])") or "./"
 local suites = {
-	"functions", "select_game", "load_paths", "rom_script", "complete_quest",
+	"functions", "select_game", "load_paths", "rom_script", "complete_quest", "createpath",
 	"skill_book", "waypoints", "store", "player", "pawn", "skill",
 	"world_objects", "item_storage",
 	"item", "cursor", "camera",

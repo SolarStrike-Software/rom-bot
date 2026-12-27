@@ -2575,15 +2575,19 @@ end
 
 local getTEXTCache = {}
 local textCacheFilename = getExecutionPath() .. "/cache/texts.lua"
-function getTEXT(key)
-	if (key == nil or getTEXTCache['GAME_VERSION'] == nil or getTEXTCache['AC_INSTRUCTION_01'] == nil) then
-		if (not readCachedGameTexts()) then
+
+local function ensureGameTexts(reload)
+	if reload or getTEXTCache.GAME_VERSION == nil or getTEXTCache.AC_INSTRUCTION_01 == nil then
+		if not readCachedGameTexts() then
 			readAndCacheGameTexts()
 		end
+	end
+end
 
-		if (key == nil) then
-			return
-		end
+function getTEXT(key)
+	ensureGameTexts(key == nil)
+	if key == nil then
+		return
 	end
 
 	if (type(key) ~= 'string') then
@@ -2629,9 +2633,10 @@ function readAndCacheGameTexts()
 	local maxValueSize = 4096
 	local currentAddress = startAddress
 
-	outFile = io.open(textCacheFilename, 'w')
+	getTEXTCache = { GAME_VERSION = getGameVersion() }
+	local outFile = io.open(textCacheFilename, 'w')
 	outFile:write("return {\n")
-	outFile:write(sprintf("\t['GAME_VERSION'] = \"%s\",\n", getGameVersion()))
+	outFile:write(sprintf("\t['GAME_VERSION'] = \"%s\",\n", getTEXTCache.GAME_VERSION))
 
 	local progressBarSize = 20
 	local progressBarFmt = "\rProgress: [%-"..progressBarSize .. "s] %3d%%"
@@ -2668,8 +2673,28 @@ function readAndCacheGameTexts()
 	printf(progressBarFmt .. "\n", string.rep('=', progressBarSize), 100)
 end
 
+-- Look up exact display text. A name can belong to multiple keys, and pairs has no stable order.
 function getKeyStrings(text, returnfirst)
-	getTEXT(text)
+	if type(text) ~= "string" or text == "" then
+		return nil
+	end
+
+	ensureGameTexts()
+	local matches = {}
+	for key, value in pairs(getTEXTCache) do
+		if value == text and key ~= "GAME_VERSION" then
+			matches[#matches + 1] = key
+		end
+	end
+
+	if #matches == 0 then
+		return nil
+	end
+	table.sort(matches)
+	if returnfirst then
+		return matches[1]
+	end
+	return matches
 end
 
 function getGameVersion(proc)

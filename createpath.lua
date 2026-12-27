@@ -173,10 +173,9 @@ local function findId(tablewithid, tablewithoutid)
 	end
 end
 
--- Saves the completed waypoint file
-local function saveWaypoints(list)
+local function openWaypointFile()
 	local file
-    while (not file) do
+	while (not file) do
 		activateConsole()
 		-- Get input
 		keyboardBufferClear()
@@ -202,14 +201,28 @@ local function saveWaypoints(list)
 			end
 		end
 	end
+	return file
+end
 
+-- Only annotate a reward when the display name identifies one item name key.
+local function getRewardId(name)
+	local rewardId
+	for _, key in ipairs(getKeyStrings(name) or {}) do
+		local id = key:match("^Sys(%d%d%d%d%d%d)_name$")
+		if id then
+			if rewardId then return nil end
+			rewardId = id
+		end
+	end
+	return rewardId
+end
+
+-- Saves the completed waypoint file
+local function saveWaypoints(list)
 	local openformat = "\t<!-- #%3d --><waypoint x=\"%d\" z=\"%d\" y=\"%d\"%s>%s"
 	local closeformat = "\t</waypoint>\n"
 
-	file:write("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
-	local str = sprintf("<waypoints%s>\n", p_wp_gtype)	-- create first tag
-	file:write(str)					-- write first tag
-
+	local header = sprintf("<waypoints%s>\n", p_wp_gtype)
 	local hf_line, tag_open, line_num, hf_data = "", false, 1, false
 	for i, v in pairs(list) do
 		if (v.wp_type == "WP") then -- Waypoint
@@ -326,10 +339,10 @@ local function saveWaypoints(list)
 			end
 			if v.rewards then
 				tmptext = tmptext .. "\n\t\t\t-- Rewards: "
-				for k, v in ipairs (v.rewards) do
-					local rewardId = getKeyStrings(v, true)
-					if rewardId then rewardId = (rewardId:match("%d%d%d%d%d%d") or 0) end
-					tmptext = tmptext .. sprintf("[%d] %s (%s), ", k, v, rewardId)
+				for index, name in ipairs(v.rewards) do
+					local id = getRewardId(name)
+					local suffix = id and " (" .. id .. ")" or ""
+					tmptext = tmptext .. sprintf("[%d] %s%s, ", index, name, suffix)
 				end
 			end
 			if (tag_open) then
@@ -383,6 +396,10 @@ local function saveWaypoints(list)
 		hf_line = oem2utf8_russian(hf_line)		-- language conversations for Russian Client
 	end
 
+	-- Finish formatting before opening an existing path for overwrite.
+	local file = openWaypointFile()
+	file:write("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+	file:write(header)
 	file:write(hf_line)
 	file:write("</waypoints>")
 
